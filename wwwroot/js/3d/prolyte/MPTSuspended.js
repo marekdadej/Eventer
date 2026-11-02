@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { MPTStandard } from './MPTStandard.js';
+import { MPTStandard } from './MPTStandard.js?v=pa-wing-lower-6cm-20260219';
 
+// Import Layhera z folderu obok (../layher/)
 import { LayherPartsBase } from '../layher/LayherPartsBase.js';
 
 export class MPTSuspended extends MPTStandard {
@@ -11,14 +12,21 @@ export class MPTSuspended extends MPTStandard {
 
     build(config) {
         this.clear();
+        
         const W = parseFloat(config.width) || 12.0;
         const D = parseFloat(config.depth) || 10.0;
-        const H = parseFloat(config.height) || 8.0;
+        const H = parseFloat(config.height) || 8.0; // Wysokość zawieszenia
         const showCanopy = config.showCanopy !== false;
+        const showScrim = config.prolyteScrim === true;
         
+        // 1. GRID DACHU (Wisi w powietrzu)
         const gridY = H; 
-        this._buildRoofGrid(W, D, gridY, showCanopy);
+        
+        // POPRAWKA: Używamy metody z klasy bazowej MPTStandard: _buildRoofStructure
+        // Zamiast nieistniejącej _buildRoofGrid
+        this._buildRoofStructure(W, D, gridY, showCanopy, showScrim);
 
+        // 2. WIEŻE LAYHER (SUPPORT ZEWNĘTRZNY)
         const towerSpreadX = W + 3.0; 
         const towerSpreadZ = D + 2.0; 
         const towerH = H + 2.0; 
@@ -32,17 +40,19 @@ export class MPTSuspended extends MPTStandard {
 
         towers.forEach(t => {
             this._buildLayherSupportTower(t.x, t.z, towerH);
-            
             this._addCantilever(t.x, t.z, towerH, W/2, D/2, gridY);
         });
+
+        this._buildProlyteRigTrusses(W, D, gridY, config);
     }
 
     _buildLayherSupportTower(x, z, h) {
         const size = 2.07;
         
-        if (!this.lp.createStandard || !this.lp.createLedgerO) {
-            console.warn("Brak metod Layher w MPTSuspended. Sprawdź plik LayherPartsBase.");
-            return;
+        // Zabezpieczenie przed brakiem biblioteki Layhera
+        if (!this.lp || !this.lp.createStandard || !this.lp.createLedgerO) {
+            // Cicha pętla, żeby nie sypać błędami co klatkę, jeśli brak pliku
+            return; 
         }
 
         const offs = [-size/2, size/2];
@@ -88,7 +98,6 @@ export class MPTSuspended extends MPTStandard {
         arm.position.set(tx + (dir * armLen/2), th - 0.5, tz);
         this.group.add(arm);
 
-  
         const hookX = tx + (dir * (armLen - 0.2)); 
         const start = new THREE.Vector3(hookX, th - 0.6, tz);
         const end = new THREE.Vector3(targetX, roofH, targetZ); 

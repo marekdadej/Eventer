@@ -28,10 +28,18 @@ export class MPTComponents {
             metalness: 0.4,
             roughness: 0.5
         });
+
+        this.matPlywood = new THREE.MeshStandardMaterial({
+            color: 0xb8956e,
+            metalness: 0.05,
+            roughness: 0.85,
+            side: THREE.DoubleSide
+        });
     }
 
     createBase() {
         const group = new THREE.Group();
+        if (typeof console !== 'undefined' && console.log) console.log('MPTComponents.createBase – podkłady sklejka 45×45×4 cm');
 
         const frameSize = 0.6;
         const frameH = 0.15;
@@ -71,32 +79,60 @@ export class MPTComponents {
 
         this._addOutriggers(group, frameSize);
 
-        group.userData = { type: 'MPTBase' };
+        group.userData = { type: 'MPTBase', hasPlywoodPads: true };
         return group;
     }
 
     _addOutriggers(group, frameSize) {
-        const legLen = 1.5; 
-        const legAngle = Math.PI / 4; 
+        const legLen = 1.5;
+        const legAngle = Math.PI / 4;
+        const footStartX = frameSize / 2;
+        const footEndX = frameSize / 2 + legLen;
+        const jackY = -0.1;
+        const jackLen = 0.40;
+        const discRadius = 0.15;
+        const discThick = 0.04;
+        const discY = jackY - jackLen / 2 - discThick / 2;
+        const padSize = 0.45;
+        const padThick = 0.04;
+        const padY = discY - discThick / 2 - padThick / 2;
 
         for (let i = 0; i < 4; i++) {
             const legGroup = new THREE.Group();
-            
+
             const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, legLen, 8), this.matBlackSteel);
             tube.rotation.z = Math.PI / 2;
-            tube.position.set(legLen / 2 + frameSize/2, 0.1, 0); 
+            tube.position.set(legLen / 2 + frameSize / 2, 0.1, 0);
             legGroup.add(tube);
 
-            const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.4, 8), this.matZinc);
-            jack.position.set(legLen + frameSize/2 - 0.1, -0.1, 0);
-            legGroup.add(jack);
+            const leftFootX = footStartX + 0.15;
+            const leftFootZ = 0.00;
+            const rightFootX = footEndX - 0.05;
+            const rightFootZ = 0.00;
 
-            const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.01, 16), this.matZinc);
-            plate.position.set(legLen + frameSize/2 - 0.1, -0.3, 0); 
-            legGroup.add(plate);
+            [[leftFootX, leftFootZ], [rightFootX, rightFootZ]].forEach(([fx, fz]) => {
+                const jack = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, jackLen, 8), this.matZinc);
+                jack.position.set(fx, jackY, fz);
+                legGroup.add(jack);
+
+                const disc = new THREE.Mesh(
+                    new THREE.CylinderGeometry(discRadius, discRadius, discThick, 32),
+                    this.matZinc
+                );
+                disc.position.set(fx, discY, fz);
+                legGroup.add(disc);
+
+                const pad = new THREE.Mesh(
+                    new THREE.BoxGeometry(padSize, padThick, padSize),
+                    this.matPlywood
+                );
+                pad.position.set(fx, padY, fz);
+                pad.renderOrder = 10;
+                legGroup.add(pad);
+            });
 
             legGroup.rotation.y = (i * Math.PI / 2) + legAngle;
-            
+
             group.add(legGroup);
         }
     }

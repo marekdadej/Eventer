@@ -34,8 +34,6 @@ export class ConsolesAndGirders extends LayherPartsBase {
         const profile = new THREE.Mesh(geo, this.matGalvNew);
         group.add(profile);
 
-        this._addWedgeHeads(group, 0);
-
         const rPipe = 0.02415;
         const spigot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.15, 16), this.matGalvNew);
         spigot.position.set(length - 0.025, 0.05, 0); 
@@ -53,8 +51,8 @@ export class ConsolesAndGirders extends LayherPartsBase {
             catalogNumber: data.catalogNumber
         };
 
-        group.castShadow = true;
-        group.receiveShadow = true;
+        group.castShadow = false;
+        group.receiveShadow = false;
 
         return group;
     }
@@ -85,8 +83,6 @@ export class ConsolesAndGirders extends LayherPartsBase {
         tube.position.x = length / 2;
         group.add(tube);
 
-        this._addWedgeHeads(group, 0);
-
         const spigot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.15, 16), this.matGalvNew);
         spigot.position.set(length - 0.025, 0.05, 0);
         group.add(spigot);
@@ -104,8 +100,8 @@ export class ConsolesAndGirders extends LayherPartsBase {
             catalogNumber: data.catalogNumber
         };
 
-        group.castShadow = true;
-        group.receiveShadow = true;
+        group.castShadow = false;
+        group.receiveShadow = false;
 
         return group;
     }
@@ -213,23 +209,8 @@ export class ConsolesAndGirders extends LayherPartsBase {
         }
         this._addTube(group, startX, 0, 0, startX, trussH, 0, rBrace, mat);
 
-        this._addWedgeHeads(group, 0);
-        
-        const headTopL = new THREE.Mesh(this.geoWedgeHead, this.matCastSteel);
-        headTopL.position.set(0, trussH, 0);
-        group.add(headTopL);
-   
-        const headBotR = new THREE.Mesh(this.geoWedgeHead, this.matCastSteel);
-        headBotR.rotation.y = Math.PI;
-        headBotR.position.x = length;
-        group.add(headBotR);
-        
-        const headTopR = headBotR.clone();
-        headTopR.position.y = trussH;
-        group.add(headTopR);
-
-        group.castShadow = true;
-        group.receiveShadow = true;
+        group.castShadow = false;
+        group.receiveShadow = false;
 
         return group;
     }

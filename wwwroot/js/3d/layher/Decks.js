@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { LayherPartsBase } from './LayherCore.js';
 
+/** Wysokość belki Peri (kierunek pionowy), m — 15 cm. */
+const PERI_BEAM_HEIGHT_M = 0.15;
+
 export class Decks extends LayherPartsBase {
     constructor(length, width, variant = 'i6') { 
         super();
@@ -12,7 +15,6 @@ export class Decks extends LayherPartsBase {
         this.cornerMeshes = [];
 
         if (!this.matPeriPlywood) this._initPeriMaterials();
-        this._initLogoMaterial();
 
         this.data = this._getData();
         this.group = this._build();
@@ -37,63 +39,16 @@ export class Decks extends LayherPartsBase {
         }
     }
 
+    /** Peri: jednolity materiał bez wzoru. */
     _initPeriMaterials() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 512;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#151515';
-        ctx.fillRect(0, 0, 512, 512);
-        ctx.strokeStyle = '#252525';
-        ctx.lineWidth = 2;
-        const step = 32;
-        ctx.beginPath();
-        for (let i = -512; i < 1024; i += step) {
-            ctx.moveTo(i, 0); ctx.lineTo(i + 512, 512);
-            ctx.moveTo(i + 512, 0); ctx.lineTo(i, 512);
-        }
-        ctx.stroke();
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(2, 4);
-
         this.matPeriPlywood = new THREE.MeshStandardMaterial({
             color: 0x222222,
             roughness: 0.8,
-            bumpMap: texture,
-            bumpScale: 0.02,
             side: THREE.DoubleSide
         });
 
         this.matPeriBeam = new THREE.MeshStandardMaterial({ color: 0xffcc00, roughness: 0.6, metalness: 0.1 });
         this.matPlasticCorner = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5, metalness: 0.1 });
-        
-        this.matRivet = new THREE.MeshStandardMaterial({ color: 0xAAAAAA, roughness: 0.3, metalness: 0.8 });
-    }
-
-    _initLogoMaterial() {
-        const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 128;
-        const ctx = canvas.getContext('2d');
-
-        ctx.fillStyle = '#000000'; 
-        ctx.fillRect(0, 0, 512, 128);
-
-        ctx.fillStyle = '#FFD700'; 
-        ctx.font = 'bold 60px Arial';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Agencja Eventer', 256, 64);
-
-        ctx.strokeStyle = '#FFD700';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(10, 10, 492, 108);
-
-        const texture = new THREE.CanvasTexture(canvas);
-        texture.anisotropy = 16;
-        this.matLayherLogo = new THREE.MeshBasicMaterial({ map: texture });
     }
 
     _getData() {
@@ -124,7 +79,7 @@ export class Decks extends LayherPartsBase {
         const w = this.width;    
 
         if (this.variant === 'periBay') {
-            const beamHeight = 0.24;
+            const beamHeight = PERI_BEAM_HEIGHT_M;
             let numBeams = Math.ceil(w / 0.5) + 1; 
             if (numBeams < 3) numBeams = 3;
             const margin = 0.10; 
@@ -146,7 +101,7 @@ export class Decks extends LayherPartsBase {
 
         if (this.variant === 'periBeam') {
             const beam = this._createPeriBeam(len);
-            beam.position.set(len/2, 0.12, 0);
+            beam.position.set(len/2, PERI_BEAM_HEIGHT_M / 2, 0);
             group.add(beam);
             return group;
         }
@@ -195,50 +150,6 @@ export class Decks extends LayherPartsBase {
             plyGeo.translate(len/2, topY, 0);
             const plywood = new THREE.Mesh(plyGeo, this.matPlywoodEvent);
             group.add(plywood);
-
-            const rivetSpacing = 0.12; 
-            const rivetMargin = borderW + 0.015; 
-            const rivetGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.002, 8);
-            const rivetY = topY + 0.0005;
-
-            const countX = Math.floor((len - 2*cutSize) / rivetSpacing);
-            const stepX = (len - 2*cutSize) / countX;
-            const startX = cutSize; 
-
-            for(let side of [-1, 1]) {
-                const zPos = side * (w/2 - rivetMargin);
-                for(let i=1; i<countX; i++) {
-                    const xPos = startX + i*stepX;
-                    const r = new THREE.Mesh(rivetGeo, this.matRivet);
-                    r.position.set(xPos, rivetY, zPos);
-                    group.add(r);
-                }
-            }
-
-            const countZ = Math.floor((w - 2*cutSize) / rivetSpacing);
-            const stepZ = (w - 2*cutSize) / countZ;
-            
-            for(let endX of [rivetMargin, len - rivetMargin]) { 
-                for(let i=1; i<countZ; i++) {
-                    const zPos = -w/2 + cutSize + i*stepZ;
-                    const r = new THREE.Mesh(rivetGeo, this.matRivet);
-                    r.position.set(endX, rivetY, zPos);
-                    group.add(r);
-                }
-            }
-
-            const stickerW = 0.30;
-            const stickerH = 0.06;
-            const stickerGeo = new THREE.PlaneGeometry(stickerW, stickerH);
-            
-            const sticker1 = new THREE.Mesh(stickerGeo, this.matLayherLogo);
-            sticker1.position.set(len/2, frameHeight/2, w/2 + 0.0015);
-            group.add(sticker1);
-
-            const sticker2 = sticker1.clone();
-            sticker2.rotation.y = Math.PI;
-            sticker2.position.z = -w/2 - 0.0015;
-            group.add(sticker2);
 
             const cornerShape = new THREE.Shape();
             cornerShape.moveTo(0, 0);
@@ -291,13 +202,13 @@ export class Decks extends LayherPartsBase {
             group.add(plate);
         }
 
-        group.castShadow = true;
-        group.receiveShadow = true;
+        group.castShadow = false;
+        group.receiveShadow = false;
         return group;
     }
 
     _createPeriBeam(length) {
-        const geo = new THREE.BoxGeometry(length, 0.24, 0.08); 
+        const geo = new THREE.BoxGeometry(length, PERI_BEAM_HEIGHT_M, 0.08); 
         return new THREE.Mesh(geo, this.matPeriBeam);
     }
     _createPeriPlywoodSheet(len, wid, thick) {

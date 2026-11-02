@@ -36,8 +36,8 @@ export class ProlyteH30V {
             const chord = new THREE.Mesh(chordGeo, this.matAlu);
             chord.rotation.z = Math.PI / 2;
             chord.position.set(length / 2, pos[1], pos[0]);
-            chord.castShadow = true;
-            chord.receiveShadow = true;
+            chord.castShadow = false;
+            chord.receiveShadow = false;
             group.add(chord);
 
             this._addCoupler(group, 0, pos[1], pos[0]);

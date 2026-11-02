@@ -43,6 +43,9 @@ namespace Eventer.Controllers
             eventModel.UserId = userId;
             eventModel.CreatedDate = DateTime.Now;
 
+            ApplyLayherRoofLayoutConstraints(eventModel);
+            ApplyRiserFloorConstraints(eventModel);
+
             if (ModelState.IsValid)
             {
                 try
@@ -99,7 +102,10 @@ namespace Eventer.Controllers
             ModelState.Remove("CreatedDate");
 
             eventModel.UserId = userId;
-            eventModel.CreatedDate = existingEvent.CreatedDate; 
+            eventModel.CreatedDate = existingEvent.CreatedDate;
+
+            ApplyLayherRoofLayoutConstraints(eventModel);
+            ApplyRiserFloorConstraints(eventModel);
 
             if (ModelState.IsValid)
             {
@@ -164,6 +170,34 @@ namespace Eventer.Controllers
         private bool EventExists(int id)
         {
             return _context.Events.Any(e => e.Id == id);
+        }
+
+        /// <summary>
+        /// Dach Layher: bez FOH, wybiegu, rejzerów bocznych i wieży delay.
+        /// </summary>
+        private static void ApplyLayherRoofLayoutConstraints(Event e)
+        {
+            if (e == null) return;
+            if (!e.IncludeRoof) return;
+            if (!string.Equals(e.RoofType, "layher", StringComparison.OrdinalIgnoreCase)) return;
+            e.CatwalkType = "none";
+            e.ShowCatwalkIsland = false;
+            e.RiserCount = 0;
+            e.RiserWallGrid = false;
+            e.DisableRiserRoof = false;
+            e.FohTower = false;
+            e.IncludeFoh = false;
+        }
+
+        /// <summary>
+        /// Rejzery: podesty Layher (Peri nie jest obsługiwane razem z rejzerami w wizualizacji).
+        /// </summary>
+        private static void ApplyRiserFloorConstraints(Event e)
+        {
+            if (e == null) return;
+            if (e.RiserCount <= 0) return;
+            if (string.Equals(e.FloorType, "peri", StringComparison.OrdinalIgnoreCase))
+                e.FloorType = "layher";
         }
     }
 }

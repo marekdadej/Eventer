@@ -45,11 +45,6 @@ export class LayherPartsBase {
             roughness: 0.8,
             metalness: 0.0
         });
-        this.matPlasticRed = new THREE.MeshStandardMaterial({
-            color: 0xcc0000,
-            roughness: 0.5,
-            metalness: 0.1
-        });
         this.matPlasticYellow = new THREE.MeshStandardMaterial({
             color: 0xffd700,
             roughness: 0.7,
@@ -59,12 +54,11 @@ export class LayherPartsBase {
             color: 0x8b5a2b,
             roughness: 0.9
         });
-        this.matSticker = new THREE.MeshBasicMaterial({ color: 0xffffff });
-        this.matStickerRed = new THREE.MeshBasicMaterial({ color: 0xcc0000 });
         this.matCoupler = this.matCastSteel; 
     }
 
     initGeometries() {
+        /** Rozeta z ośmioma otworami obwodowymi (dziurki pod kołki) – stojaki / kolnierze. */
         this.geoRosette = this._buildRosetteGeo();
         this.geoWedgeHead = this._buildWedgeHeadGeo();
         this.geoWedge = this._buildWedgeGeo();
@@ -80,20 +74,38 @@ export class LayherPartsBase {
         this.geoCoupler = this._buildSwivelCouplerGeo(); 
     }
 
-    _addWedgeHeads(group, length, rotated = false) {
-        const hL = new THREE.Mesh(this.geoWedgeHead, this.matCastSteel);
-        hL.position.x = 0;
-        group.add(hL);
-        const hR = hL.clone();
-        hR.rotation.y = Math.PI;
-        hR.position.x = length;
-        group.add(hR);
-        const wL = new THREE.Mesh(this.geoWedge, this.matHighSteel);
-        wL.position.set(0.025, 0.045, 0);
-        group.add(wL);
-        const wR = wL.clone();
-        wR.position.x = length - 0.025;
-        group.add(wR);
+    /** Rezerwa na rozszerzenia; głowice O-rygla: _addOledgerWedgeConnectionHeads. */
+    _addWedgeHeads() { /* no-op */ }
+
+    /**
+     * Głowice odlewane + klin na końcach belki O (poziomy rygiel / AutoLock), przy standOffset od końców.
+     * @param {THREE.Group} group
+     * @param {number} len całkowita długość nominalna elementu (oś X)
+     * @param {number} standOffset odsunięcie od końca (np. 0,025)
+     */
+    _addOledgerWedgeConnectionHeads(group, len, standOffset = 0.025) {
+        this._addOledgerWedgeHeadAtX(group, len, standOffset);
+        this._addOledgerWedgeHeadAtX(group, len, len - standOffset);
+    }
+
+    _addOledgerWedgeHeadAtX(group, totalLen, x) {
+        const head = new THREE.Mesh(this.geoWedgeHead, this.matCastSteel);
+        const wedge = new THREE.Mesh(this.geoWedge, this.matHighSteel);
+        const isRight = x > totalLen / 2;
+        if (isRight) {
+            head.rotation.y = Math.PI;
+            head.position.x = x;
+            wedge.position.set(x - 0.025, 0.045, 0);
+        } else {
+            head.position.x = x;
+            wedge.position.set(x + 0.025, 0.045, 0);
+        }
+        head.castShadow = false;
+        head.receiveShadow = false;
+        wedge.castShadow = false;
+        wedge.receiveShadow = false;
+        group.add(head);
+        group.add(wedge);
     }
 
     _addSwivelCouplers(group, length) {
@@ -132,7 +144,14 @@ export class LayherPartsBase {
         for (let i = 0; i < 8; i++) {
             const ang = i * Math.PI / 4;
             const r = (i % 2 === 0) ? holeSmallR : holeLargeR;
-            const hole = new THREE.Path().absarc(Math.cos(ang) * holeDist, Math.sin(ang) * holeDist, r, 0, Math.PI * 2, true);
+            const hole = new THREE.Path().absarc(
+                Math.cos(ang) * holeDist,
+                Math.sin(ang) * holeDist,
+                r,
+                0,
+                Math.PI * 2,
+                true
+            );
             shape.holes.push(hole);
         }
         const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.008, bevelEnabled: true, bevelSize: 0.001, bevelThickness: 0.001 });
@@ -228,10 +247,7 @@ export class LayherPartsBase {
         const plate = new THREE.CylinderGeometry(0.05, 0.05, 0.01, 16);
         plate.translate(0, 0.03, 0);
         geometries.push(plate);
-        const bolt = new THREE.CylinderGeometry(0.01, 0.01, 0.08, 8);
-        bolt.translate(0, 0.04, 0);
-        geometries.push(bolt);
-        
+
         return BufferGeometryUtils.mergeGeometries(geometries);
     }
 }

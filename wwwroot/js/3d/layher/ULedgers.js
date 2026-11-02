@@ -103,21 +103,8 @@ export class ULedgers extends LayherPartsBase {
         const profile = new THREE.Mesh(geo, mat);
         group.add(profile);
 
-        this._addWedgeHeads(group, len, standOffset);
-
-        const stickerW = 0.12;
-        const stickerH = 0.05;
-        const stickerGeo = new THREE.PlaneGeometry(stickerW, stickerH);
-        const stickerOffsetZ = 0.026; 
-
-        const s1 = new THREE.Mesh(stickerGeo, this.matStickerRed || this.matPlasticRed);
-        s1.position.set(len / 2, 0, stickerOffsetZ);
-        group.add(s1);
-
-        const s2 = s1.clone();
-        s2.rotation.x = Math.PI; 
-        s2.position.z = -stickerOffsetZ;
-        group.add(s2);
+        /** Końcówki klina / rozetowe jak w O-ledgarach i standardowych horyzontalach. */
+        this._addOledgerWedgeConnectionHeads(group, len, standOffset);
 
         if (this.variant === 'lwT14Reinforced') {
             const trussH = 0.4;
@@ -142,27 +129,10 @@ export class ULedgers extends LayherPartsBase {
             }
         }
 
-        group.castShadow = true;
-        group.receiveShadow = true;
+        group.castShadow = false;
+        group.receiveShadow = false;
 
         return group;
-    }
-
-    _addWedgeHeads(group, length, offset) {
-        const headL = new THREE.Mesh(this.geoWedgeHead, this.matCastSteel);
-        headL.position.x = offset; 
-        group.add(headL);
-        const wedgeL = new THREE.Mesh(this.geoWedge, this.matHighSteel);
-        wedgeL.position.set(offset + 0.025, 0.045, 0);
-        group.add(wedgeL);
-
-        const headR = headL.clone();
-        headR.rotation.y = Math.PI;
-        headR.position.x = length - offset; 
-        group.add(headR);
-        const wedgeR = new THREE.Mesh(this.geoWedge, this.matHighSteel);
-        wedgeR.position.set(length - offset - 0.025, 0.045, 0);
-        group.add(wedgeR);
     }
 
     _addTube(group, x1, y1, z1, x2, y2, z2, r) {

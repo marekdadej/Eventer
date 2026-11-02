@@ -5,6 +5,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>aspnet-Eventer-303c8174-8c83-4c4a-941e-50d04e2d1601</UserSecretsId>
+    <!-- Hot reload + Razor: sporadyczny crash ModuleHandle/Token (dotnet/sdk#48182). Terminal: dotnet watch z flaga no-hot-reload. -->
+    <!-- NU1901: NuGet.Packaging / NuGet.Protocol z EF Tools + CodeGeneration (transitive); niska ważność GHSA-g4vj-cjjj-v7hg — audyt MSBuild inaczej blokuje dotnet watch. -->
+    <NoWarn>$(NoWarn);NU1901</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

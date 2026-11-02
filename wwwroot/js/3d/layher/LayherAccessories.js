@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { LayherPartsBase } from './LayherCore.js';
 
+/** Moduł pola / trawersów Event (m). */
+export const LAYHER_EVENT_BAY_MODULE_M = 2.07;
+/** Rozpiętość belki bazowej wzdłuż osi X (m) — 200 cm. */
+export const LAYHER_EVENT_BASE_BEAM_SPAN_M = 2.0;
+/** @deprecated Użyj {@link LAYHER_EVENT_BAY_MODULE_M} lub {@link LAYHER_EVENT_BASE_BEAM_SPAN_M}. */
+export const LAYHER_EVENT_BASE_BEAM_LENGTH_M = LAYHER_EVENT_BAY_MODULE_M;
+/** Wysokość trawersu truss Event (m) — wymiar pionowy boksu. */
+export const LAYHER_EVENT_TRUSS_TRAVERS_HEIGHT_M = 0.2;
+
 export class LayherAccessories extends LayherPartsBase {
     constructor() {
         super();
@@ -98,23 +107,32 @@ export class LayherAccessories extends LayherPartsBase {
         return group;
     }
 
-    createBaseBeam(length = 2.07) {
+    /**
+     * Belka bazowa: domyślnie **2,00 m** wzdłuż osi X, przekrój 0,20 × 0,10 m.
+     */
+    createBaseBeam(length = LAYHER_EVENT_BASE_BEAM_SPAN_M) {
+        const spanM = length;
         const group = new THREE.Group();
-        const beamGeo = new THREE.BoxGeometry(length, 0.2, 0.1);
+        const beamGeo = new THREE.BoxGeometry(spanM, 0.2, 0.1);
         const beam = new THREE.Mesh(beamGeo, this.matGalvNew);
-        beam.position.y = 0.1;
+        beam.position.set(0, 0.1, 0);
         group.add(beam);
-        group.userData = { type: 'BaseBeam', length };
+        group.userData = {
+            type: 'BaseBeam',
+            length: spanM,
+            nominalLengthM: spanM
+        };
         return group;
     }
 
-    createTrussTravers(length = 2.07) {
+    createTrussTravers(length = LAYHER_EVENT_BAY_MODULE_M) {
+        const h = LAYHER_EVENT_TRUSS_TRAVERS_HEIGHT_M;
         const group = new THREE.Group();
-        const trussGeo = new THREE.BoxGeometry(length, 0.4, 0.2);
+        const trussGeo = new THREE.BoxGeometry(length, h, 0.2);
         const truss = new THREE.Mesh(trussGeo, this.matGalvNew);
-        truss.position.y = 0.2;
+        truss.position.y = h / 2;
         group.add(truss);
-        group.userData = { type: 'TrussTravers', length };
+        group.userData = { type: 'TrussTravers', length, heightM: h };
         return group;
     }
 
@@ -140,18 +158,12 @@ export class LayherAccessories extends LayherPartsBase {
         return group;
     }
 
-    createUProfileConnector(withPins = false) {
+    createUProfileConnector() {
         const group = new THREE.Group();
-        const length = withPins ? 2.1 : 1.8;
+        const length = 1.8;
         const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, length, 16), this.matGalvNew);
         tube.position.y = length / 2;
         group.add(tube);
-        if (withPins) {
-            const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 8), this.matHighSteel);
-            pin.rotation.x = Math.PI / 2;
-            pin.position.set(0, length / 2 + 0.035, 0);
-            group.add(pin);
-        }
         return group;
     }
 
@@ -167,7 +179,7 @@ export class LayherAccessories extends LayherPartsBase {
         return group;
     }
 
-    createSpigotConnector(withBolt = true) {
+    createSpigotConnector() {
         const group = new THREE.Group();
         const catalogNumber = '214.000'; 
         const weight = 1.6;
@@ -183,20 +195,6 @@ export class LayherAccessories extends LayherPartsBase {
             this.matGalvNew
         );
         group.add(ring);
-
-        if (withBolt) {
-            const holeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-            const holeGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.05, 8);
-            
-            const holeTop = new THREE.Mesh(holeGeo, holeMat);
-            holeTop.rotation.z = Math.PI / 2;
-            holeTop.position.y = 0.15; 
-            group.add(holeTop);
-            
-            const holeBot = holeTop.clone();
-            holeBot.position.y = -0.15; 
-            group.add(holeBot);
-        }
 
         group.userData = { type: 'Spigot', weight, catalogNumber };
         return group;
@@ -215,7 +213,7 @@ export class LayherAccessories extends LayherPartsBase {
         const loopRadius = 0.015;
         const tubeRadius = 0.003;
         const loopGeo = new THREE.TorusGeometry(loopRadius, tubeRadius, 6, 16, Math.PI * 1.8);
-        const loop = new THREE.Mesh(loopGeo, this.matPlasticRed);
+        const loop = new THREE.Mesh(loopGeo, this.matHighSteel);
         loop.position.set(-pinLen/2, -loopRadius, 0);
         loop.rotation.z = Math.PI / 4; 
         

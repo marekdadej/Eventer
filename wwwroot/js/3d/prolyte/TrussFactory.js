@@ -78,8 +78,8 @@ export class TrussFactory {
         const step = isH40 ? 0.5 : 0.42;
         this._buildZigZagBracing(group, length, step, size, braceR);
 
-        group.castShadow = true;
-        group.receiveShadow = true;
+        group.castShadow = false;
+        group.receiveShadow = false;
 
         return group;
     }

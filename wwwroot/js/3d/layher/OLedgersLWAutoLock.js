@@ -53,7 +53,7 @@ export class OLedgersLWAutoLock extends LayherPartsBase {
         const rPipe = 0.02415; 
 
         const standOffset = 0.025;
-        const headOffset = 0.048; 
+        const headOffset = 0.048;
 
         const totalStart = standOffset + headOffset;
         const totalEnd = len - (standOffset + headOffset);
@@ -67,75 +67,12 @@ export class OLedgersLWAutoLock extends LayherPartsBase {
         tube.position.x = len / 2;
         group.add(tube);
 
-        this._addAutoLockHead(group, standOffset);
-        this._addAutoLockHead(group, len - standOffset);
+        this._addOledgerWedgeConnectionHeads(group, len, standOffset);
 
-        const stickerWidth = 0.16; 
-        const stickerGeo = new THREE.CylinderGeometry(
-            rPipe + 0.0015, 
-            rPipe + 0.0015, 
-            stickerWidth, 
-            32, 1, 
-            true,         
-            0, Math.PI     
-        );
-        
-        const sticker = new THREE.Mesh(stickerGeo, this.matStickerLogo);
-        
-        sticker.rotation.z = Math.PI / 2; 
-        sticker.rotation.y = -Math.PI / 2; 
-        
-        sticker.position.x = len / 2;
-        group.add(sticker);
-
-        const rivetCount = Math.floor(tubeLen / 0.5);
-        for (let i = 1; i <= rivetCount; i++) {
-            const rx = totalStart + i * 0.5;
-            if (rx < totalEnd) {
-                if (Math.abs(rx - len/2) > 0.1) {
-                    const riv = new THREE.Mesh(this.geoRivet, this.matHighSteel);
-                    riv.position.set(rx, rPipe + 0.002, 0);
-                    group.add(riv);
-                }
-            }
-        }
-
-        group.castShadow = true;
-        group.receiveShadow = true;
+        group.castShadow = false;
+        group.receiveShadow = false;
 
         return group;
-    }
-
-    _addAutoLockHead(group, x) {
-        const head = new THREE.Mesh(this.geoWedgeHead, this.matCastSteel);
-        const wedge = new THREE.Mesh(this.geoWedge, this.matHighSteel);
-
-        const isRight = (x > this.length / 2);
-
-        if (isRight) {
-            head.rotation.y = Math.PI;
-            head.position.x = x;
-            wedge.position.set(x - 0.025, 0.045, 0);
-        } else {
-            head.position.x = x;
-            wedge.position.set(x + 0.025, 0.045, 0);
-        }
-        
-        group.add(head);
-        group.add(wedge);
-
-        const autoLockGeo = new THREE.BoxGeometry(0.04, 0.05, 0.03);
-        const autoLock = new THREE.Mesh(autoLockGeo, this.matPlasticRed);
-        
-        if (isRight) {
-            autoLock.position.set(x - 0.02, 0.06, 0);
-            autoLock.rotation.z = 0.2; 
-        } else {
-            autoLock.position.set(x + 0.02, 0.06, 0);
-            autoLock.rotation.z = -0.2; 
-        }
-        
-        group.add(autoLock);
     }
 }
 
@@ -205,11 +142,6 @@ export class GuardRailT13 extends LayherPartsBase {
         vRight.position.set(len - standOffset - 0.05, 0.75, 0);
         group.add(vRight);
 
-        this._addWedgeHead(group, standOffset, 0.5);
-        this._addWedgeHead(group, standOffset, 1.0);
-        this._addWedgeHead(group, len - standOffset, 0.5, true);
-        this._addWedgeHead(group, len - standOffset, 1.0, true);
-
         const bars = Math.floor(len / 0.12) - 1; 
         if (bars > 0) {
             const barGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6);
@@ -224,25 +156,8 @@ export class GuardRailT13 extends LayherPartsBase {
             }
         }
 
-        group.castShadow = true;
-        group.receiveShadow = true;
+        group.castShadow = false;
+        group.receiveShadow = false;
         return group;
-    }
-
-    _addWedgeHead(group, x, y, isRight = false) {
-        const head = new THREE.Mesh(this.geoWedgeHead, this.matCastSteel);
-        const wedge = new THREE.Mesh(this.geoWedge, this.matHighSteel);
-
-        if (isRight) {
-            head.rotation.y = Math.PI;
-            head.position.set(x, y, 0);
-            wedge.position.set(x - 0.025, y + 0.045, 0);
-        } else {
-            head.position.set(x, y, 0);
-            wedge.position.set(x + 0.025, y + 0.045, 0);
-        }
-        
-        group.add(head);
-        group.add(wedge);
     }
 }

@@ -26,17 +26,44 @@ namespace Eventer.Migrations
                     b.Property<bool>("AddBallast")
                         .HasColumnType("INTEGER");
 
+                    b.Property<double>("AlustageEnvelopeWidth")
+                        .HasColumnType("REAL");
+
+                    b.Property<bool>("AlustageScrim")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AlustageSuspensionMode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AlustageVariant")
+                        .HasColumnType("TEXT");
+
                     b.Property<double>("CatwalkDepth")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("CatwalkGap")
                         .HasColumnType("REAL");
 
                     b.Property<string>("CatwalkType")
                         .HasColumnType("TEXT");
+
+                    b.Property<double>("CatwalkWidth")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("CatwalkAngleDeg")
+                        .HasColumnType("REAL");
+
+                    b.Property<bool>("ShowCatwalkIsland")
+                        .HasColumnType("INTEGER");
 
                     b.Property<double>("Clearance")
                         .HasColumnType("REAL");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("DisableRiserRoof")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("EnvMode")
                         .HasColumnType("TEXT");
@@ -53,9 +80,6 @@ namespace Eventer.Migrations
                     b.Property<int>("FohLevel")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("FohScrim")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("FohSize")
                         .HasColumnType("TEXT");
 
@@ -66,6 +90,30 @@ namespace Eventer.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<double>("FohWidth")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("GateBannerUrl")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GateConnectionType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("GateShowBanner")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("GateShowMauzers")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("GateTowerDepth")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("GateTowerGap")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("GateTowerHeight")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("GateTowerWidth")
                         .HasColumnType("REAL");
 
                     b.Property<bool>("HasScrim")
@@ -96,6 +144,21 @@ namespace Eventer.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("PaSpeakerWingMode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ProlyteRigLightBeam1")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ProlyteRigLightBeam2")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ProlyteRigLightBeamFront")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ProlyteRigTelebimBeam")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("ProlyteScrim")
                         .HasColumnType("INTEGER");
 
@@ -111,6 +174,9 @@ namespace Eventer.Migrations
                     b.Property<string>("RiserSide")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("RiserWallGrid")
+                        .HasColumnType("INTEGER");
+
                     b.Property<double>("RiserWidth")
                         .HasColumnType("REAL");
 
@@ -123,7 +189,58 @@ namespace Eventer.Migrations
                     b.Property<string>("RoofType")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("ShowFohMannequins")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("ShowMausery")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowStageMannequins")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SobelShowBridge")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SobelShowFloor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SobelShowMauzers")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SobelShowPa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SobelShowRoof")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SobelShowScaffold")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("SobelShowTelebim")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowStageFrontPaTowers")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowStageFrontTowerBallast")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowStageFrontTowerPa")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowStageFrontTowerTelebim")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double>("StageFrontPaTowerWidth")
+                        .HasColumnType("REAL");
+
+                    b.Property<int>("StageFrontTowerPaBays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowTelebim")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowTowerLighting")
                         .HasColumnType("INTEGER");
 
                     b.Property<double>("StageDepth")
@@ -134,6 +251,9 @@ namespace Eventer.Migrations
 
                     b.Property<double>("StageWidth")
                         .HasColumnType("REAL");
+
+                    b.Property<string>("TelebimVideoUrl")
+                        .HasColumnType("TEXT");
 
                     b.Property<double>("TowerDepth")
                         .HasColumnType("REAL");

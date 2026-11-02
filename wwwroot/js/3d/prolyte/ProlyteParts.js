@@ -38,8 +38,8 @@ export class ProlyteParts {
         return this.comp.createTopSection(); 
     }
 
-    createRidgeAssembly(h) { 
-        return this.acc.createRidgeSupportAssembly(h); 
+    createRidgeAssembly(h, options) { 
+        return this.acc.createRidgeSupportAssembly(h, options); 
     }
 
     createBoxCorner() { 

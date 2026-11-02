@@ -1,11 +1,68 @@
 import * as THREE from 'three';
 import { LayherPartsBase } from './LayherCore.js';
 
+/** Górna rozeta: 10 cm poniżej górnego końca rury → nad ostatnią rozetą wystaje dokładnie 10 cm rurki. */
+export const STANDARD_TOP_ROSETTE_OFFSET_FROM_END = 0.10;
+
+/** Od dołu stojaka do pierwszej rozety: 40 cm samej rury. */
+export const STANDARD_FIRST_ROSETTE_ABOVE_BASE_M = 0.4;
+
+/** Od pierwszej rozety w górę: kolejne rozety co 50 cm (50 cm rury między rozetami). */
+export const STANDARD_ROSETTE_SPACING_M = 0.5;
+
+/** Ostatnia rozeta z pętli tuż pod górną (krótki moduł) → podwójna rozeta; scal jeśli odstęp < tego (m). */
+const MIN_GAP_LAST_INTERMEDIATE_TO_TOP_ROSETTE_M = 0.15;
+
+/**
+ * Pozycje Y rozet na standardzie Layher: 40 cm rury, pierwsza rozeta, potem co 50 cm,
+ * ostatnia na (długość − 10 cm) — nad nią 10 cm czopa.
+ */
+export function getDefaultVerticalStandardRosetteHeights(lengthM) {
+    const L = Number(lengthM);
+    const topY = L - STANDARD_TOP_ROSETTE_OFFSET_FROM_END;
+    const heights = [];
+    let y = STANDARD_FIRST_ROSETTE_ABOVE_BASE_M;
+    while (y < topY - 1e-6) {
+        heights.push(y);
+        y += STANDARD_ROSETTE_SPACING_M;
+    }
+    if (
+        heights.length > 0 &&
+        topY - heights[heights.length - 1] < MIN_GAP_LAST_INTERMEDIATE_TO_TOP_ROSETTE_M
+    ) {
+        heights.pop();
+    }
+    heights.push(topY);
+    return heights;
+}
+
+/** Orygle / rozety barierki: 40 cm, 90 cm, 140 cm od dołu stojaka (metry). Stojak 1 m: tylko 0,4 i 0,9. */
+export const GUARDRAIL_OROGLE_HEIGHTS_1M_M = Object.freeze([0.4, 0.9]);
+export const GUARDRAIL_OROGLE_HEIGHTS_1P5M_M = Object.freeze([0.4, 0.9, 1.4]);
+
+export function getGuardrailRosetteHeights(lengthM) {
+    const x = Number(lengthM);
+    if (x >= 1.45 && x <= 1.55) return [...GUARDRAIL_OROGLE_HEIGHTS_1P5M_M];
+    if (x >= 0.95 && x <= 1.05) return [...GUARDRAIL_OROGLE_HEIGHTS_1M_M];
+    return null;
+}
+
+/** Stojaki dachu Layher — ten sam układ co zwykły standard (40 cm + co 50 cm + górna 10 cm pod czopem). */
+export function getLayherRoofStandardRosetteHeights(lengthM) {
+    return getDefaultVerticalStandardRosetteHeights(lengthM);
+}
+
 export class VerticalStandardsLW extends LayherPartsBase {
-    constructor(length, variant = 'withSpigot') {
+    /**
+     * @param {number} length
+     * @param {string} [variant]
+     * @param {{ guardrailPost?: boolean, layherRoofPost?: boolean }} [options] barierka / dach Layher
+     */
+    constructor(length, variant = 'withSpigot', options = {}) {
         super();
         this.length = length;
         this.variant = variant;
+        this.options = options;
         this.data = this._getData();
         this.group = this._build();
         this.group.userData = {
@@ -30,7 +87,11 @@ export class VerticalStandardsLW extends LayherPartsBase {
         const withoutSpigotData = {
             0.50: { weight: 2.2, catalogNumber: '2619.050' },
             1.00: { weight: 4.4, catalogNumber: '2619.100' },
-            2.00: { weight: 8.8, catalogNumber: '2619.200' }
+            1.50: { weight: 6.6, catalogNumber: '2619.150' },
+            2.00: { weight: 8.8, catalogNumber: '2619.200' },
+            2.50: { weight: 11.0, catalogNumber: '2619.250' },
+            3.00: { weight: 13.2, catalogNumber: '2619.300' },
+            4.00: { weight: 17.6, catalogNumber: '2619.400' }
         };
 
         const map = this.variant === 'withSpigot' ? withSpigotData : withoutSpigotData;
@@ -39,54 +100,39 @@ export class VerticalStandardsLW extends LayherPartsBase {
 
     _build() {
         const group = new THREE.Group();
-        const rPipe = 0.02415; 
+        const rPipe = 0.02415;
 
         const tube = new THREE.Mesh(
             new THREE.CylinderGeometry(rPipe, rPipe, this.length, 16),
             this.matGalvNew
         );
         tube.position.y = this.length / 2;
-        tube.castShadow = true;
-        tube.receiveShadow = true;
+        tube.castShadow = false;
+        tube.receiveShadow = false;
         group.add(tube);
 
         const capGeo = new THREE.CylinderGeometry(rPipe, rPipe, 0.005, 16);
-        const cap = new THREE.Mesh(capGeo, this.matGalvNew); 
-        cap.position.y = this.length; 
+        const cap = new THREE.Mesh(capGeo, this.matGalvNew);
+        cap.position.y = this.length;
         group.add(cap);
 
-        const count = Math.floor(this.length / 0.5);
-        for (let i = 1; i < count; i++) {
-            const y = i * 0.5;
-            if (y < this.length - 0.1) { 
-                const ros = new THREE.Mesh(this.geoRosette, this.matGalvNew);
-                ros.position.y = y;
-                ros.castShadow = true;
-                group.add(ros);
-            }
-        }
+        const guardrailHeights = this.options.guardrailPost ? getGuardrailRosetteHeights(this.length) : null;
+        const layherRoofHeights = this.options.layherRoofPost ? getLayherRoofStandardRosetteHeights(this.length) : null;
 
-        const topRosetteY = this.length - 0.025; 
-        const topRos = new THREE.Mesh(this.geoRosette, this.matGalvNew);
-        topRos.position.y = topRosetteY;
-        topRos.castShadow = true;
-        group.add(topRos);
+        const addRosetteAt = (y) => {
+            const ros = new THREE.Mesh(this.geoRosette, this.matGalvNew);
+            ros.position.y = y;
+            ros.castShadow = false;
+            ros.receiveShadow = false;
+            group.add(ros);
+        };
 
-        const stickerGeo = new THREE.CylinderGeometry(rPipe + 0.001, rPipe + 0.001, 0.08, 16, 1, true);
-        const sticker = new THREE.Mesh(stickerGeo, this.matPlasticRed);
-        const stickerPos = (this.length > 0.5) ? this.length - 0.3 : 0.25;
-        sticker.position.y = Math.max(0.15, stickerPos);
-        group.add(sticker);
-
-        const rivetCount = Math.floor(this.length);
-        for (let i = 1; i < rivetCount; i++) {
-            const rivY = i * 1.0 - 0.25; 
-            if (rivY > 0 && rivY < this.length) {
-                const riv = new THREE.Mesh(this.geoRivet, this.matHighSteel);
-                riv.position.set(rPipe, rivY, 0);
-                riv.rotation.z = -Math.PI / 2;
-                group.add(riv);
-            }
+        if (guardrailHeights) {
+            guardrailHeights.forEach((y) => addRosetteAt(y));
+        } else if (layherRoofHeights) {
+            layherRoofHeights.forEach((y) => addRosetteAt(y));
+        } else {
+            getDefaultVerticalStandardRosetteHeights(this.length).forEach((y) => addRosetteAt(y));
         }
 
         return group;
@@ -120,13 +166,6 @@ export class BaseJacks extends LayherPartsBase {
         nut.position.y = this.extension; 
         group.add(nut);
 
-        const stopMark = new THREE.Mesh(
-            new THREE.CylinderGeometry(rThread + 0.001, rThread + 0.001, 0.02, 12),
-            this.matPlasticRed
-        );
-        stopMark.position.y = totalLen - 0.1;
-        group.add(stopMark);
-
         return group;
     }
 }
@@ -156,7 +195,7 @@ export class StandGuard extends LayherPartsBase {
 export class RedPlug extends LayherPartsBase {
     constructor() { super(); this.group = this._build(); }
     _build() {
-        return new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.02, 12), this.matPlasticRed);
+        return new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.02, 12), this.matGalvNew);
     }
 }
 
@@ -165,7 +204,7 @@ export class AntiSlipWoodPad extends LayherPartsBase {
     _build() {
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.045, 0.25), this.matPlywoodEvent);
         mesh.position.y = 0.0225;
-        mesh.receiveShadow = true;
+        mesh.receiveShadow = false;
         return mesh;
     }
 }
@@ -196,7 +235,7 @@ export class BaseCollarNormal extends LayherPartsBase {
         group.add(rim);
 
         const ros = new THREE.Mesh(this.geoRosette, this.matGalvNew);
-        ros.position.y = 0.17; 
+        ros.position.y = 0.17;
         group.add(ros);
 
         return group;

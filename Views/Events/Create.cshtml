@@ -125,6 +125,18 @@
     .btn-primary-custom:hover { background-color: var(--accent-hover); transform: translateY(-2px); box-shadow: 0 4px 15px rgba(255, 193, 7, 0.4); }
     .btn-primary-custom:disabled { opacity: 0.6; cursor: not-allowed; filter: grayscale(1); transform: none; }
 
+    .btn-pdf-custom {
+        width: 100%; padding: 12px;
+        background: transparent; color: var(--accent);
+        border: 2px solid var(--accent); border-radius: var(--radius);
+        font-weight: 700; font-size: 0.9rem;
+        cursor: pointer; transition: var(--transition);
+        display: flex; justify-content: center; align-items: center; gap: 8px;
+        margin-top: 12px; text-transform: uppercase;
+    }
+    .btn-pdf-custom:hover { background: rgba(255, 193, 7, 0.12); transform: translateY(-1px); }
+    .btn-pdf-custom:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
     .hidden { display: none !important; }
     .row-2 { display: flex; gap: 10px; }
     .col { flex: 1; }
@@ -269,13 +281,15 @@
                                 <select asp-for="MainType" id="mainType" class="form-select" style="font-weight:bold; border-left:3px solid var(--accent)">
                                     <option value="stageWithRoof">Scena z dachem</option>
                                     <option value="stageNoRoof">Scena bez dachu</option>
+                                    <option value="sobelFestival">Scena festiwalowa Sobel (Alustage 14×10)</option>
+                                    <option value="gate">Brama</option>
                                 </select>
                             </div>
                             <div class="form-group">
                                 <label>Środowisko</label>
                                 <select asp-for="EnvMode" id="envMode" class="form-select">
                                     <option value="mono">Ciemne Studio</option>
-                                    <option value="natural">Plener (Dzień)</option>
+                                    <option value="natural">Plener</option>
                                 </select>
                             </div>
                         </div>
@@ -289,9 +303,10 @@
                             <div class="form-group">
                                 <label>System Podłogi</label>
                                 <select asp-for="FloorType" id="floorType" class="form-select">
-                                    <option value="layher">Layher Event (Podesty)</option>
-                                    <option value="peri">Peri (Sklejka)</option>
+                                    <option value="layher">Podesty Layher</option>
+                                    <option value="peri">Peri</option>
                                 </select>
+                                <small id="riserFloorTypeHint" class="form-text text-muted hidden">Przy włączonych rejzerach dostępne są wyłącznie podesty Layher.</small>
                             </div>
                             <div class="form-group">
                                 <label>Wymiary Sceny</label>
@@ -307,8 +322,15 @@
                                 </div>
                             </div>
                             <div class="form-group">
-                                <label>Wysokość Podłogi <span class="val" id="stageHeight_val">1.5m</span></label>
-                                <input type="range" asp-for="StageHeight" id="stageHeight" min="1.0" max="2.5" step="0.1">
+                                <label>Wysokość Podłogi <span class="val" id="stageHeight_val">@(Model.StageHeight > 0 ? Model.StageHeight.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "1.5")m</span></label>
+                                <input type="range" name="StageHeight" id="stageHeight" min="1.0" max="2.5" step="0.1"
+                                       value="@(Model.StageHeight > 0 ? Model.StageHeight.ToString(System.Globalization.CultureInfo.InvariantCulture) : "1.5")" />
+                            </div>
+                            <div class="form-group">
+                                <label class="custom-check">
+                                    <input type="checkbox" asp-for="ShowStageMannequins" id="showStageMannequins">
+                                    <span>Pokaż manekiny na podłodze sceny (3 szt., 1,8 m, żółte patyczaki)</span>
+                                </label>
                             </div>
                         </div>
                     </div>
@@ -327,38 +349,84 @@
                                 <div class="form-group">
                                     <label>Typ Dachu</label>
                                     <select asp-for="RoofType" id="roofType" class="form-select">
-                                        <option value="prolyte">Prolyte MPT (Kratownica)</option>
-                                        <option value="layher">Layher Keder XL (Plandeka)</option>
+                                        <option value="prolyte">Prolyte 12 x 10</option>
+                                        <option value="layher">Dach Layher</option>
                                     </select>
                                 </div>
-                                
+
+                                @* Dach Alustage ukryty w UI — pola zostają w DOM tylko dla starych zapisów / Sobel *@
+                                <div id="alustageOptions" class="sub-options hidden" aria-hidden="true" style="display:none">
+                                    <select asp-for="AlustageVariant" id="alustageVariant" class="form-select">
+                                        <option value="standard">Standardowy (słupy 40×40 cm)</option>
+                                        <option value="frame">Ground support</option>
+                                        <option value="layher_base">Na bazach Layher</option>
+                                        <option value="suspended_scaffold">Podwieszany na rusztowaniu</option>
+                                    </select>
+                                    <select asp-for="AlustageSuspensionMode" id="alustageSuspensionMode" class="form-select">
+                                        <option value="partial">Niepełne podwieszenie</option>
+                                        <option value="full">Pełne podwieszenie</option>
+                                    </select>
+                                    <select asp-for="AlustageEnvelopeWidth" id="alustageEnvelopeWidth" class="form-select">
+                                        <option value="12.7">12,7 m</option>
+                                        <option value="14.7">14,7 m</option>
+                                        <option value="16.7">16,7 m</option>
+                                    </select>
+                                    <input type="checkbox" asp-for="AlustageScrim" id="alustageScrim">
+                                </div>
+
                                 <div id="prolyteOptions" class="sub-options">
                                     <div class="form-group">
                                         <label>Wariant Konstrukcji</label>
                                         <select asp-for="ProlyteVariant" id="prolyteVariant" class="form-select">
-                                            <option value="standard">Standard (Słupy MPT)</option>
+                                            <option value="standard">Standarodowy</option>
                                             <option value="layher_base">Na bazach Layher</option>
-                                            <option value="suspended">Podwieszany na wieżach</option>
-                                            <option value="frame">Sama Obwiednia (Grid)</option>
+                                            <option value="frame">Ground support</option>
                                         </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label>Prześwit (Clearance) <span class="val" id="roofClearance_val">7.0m</span></label>
-                                        <input type="range" asp-for="RoofClearance" id="roofClearance" min="5" max="12" step="0.5">
                                     </div>
                                     <div class="form-group">
                                         <label class="custom-check">
                                             <input type="checkbox" asp-for="ProlyteScrim" id="prolyteScrim">
-                                            <span>Siatki boczne</span>
+                                            <span id="prolyteScrimLabel">Siatki boczne</span>
                                         </label>
                                     </div>
-                                    <div class="form-group">
+                                    <div id="paSpeakerWingOption" class="form-group hidden">
+                                        <label>Wingi pod nagłośnienie zaczepione na dachu</label>
+                                        <select asp-for="PaSpeakerWingMode" id="paSpeakerWingMode" class="form-select">
+                                            <option value="none">Brak</option>
+                                            <option value="sides">Po bokach</option>
+                                            <option value="front">Z przodu</option>
+                                            <option value="both">Boki i przód</option>
+                                        </select>
+                                        <small id="paSpeakerWingStageFrontHint" class="form-text text-muted hidden">Przy włączonych wieżach z przodu: PA w wieży wyłącza wingi; bez PA w wieży — tylko „Z przodu”. Przy wyłączonych wieżach — dowolne wingi.</small>
+                                    </div>
+                                    <div id="stageFrontPaTowerOption" class="form-group hidden">
                                         <label class="custom-check">
-                                            <input type="checkbox" asp-for="AddBallast" id="addBallast">
-                                            <span>Balasty (Mausery)</span>
+                                            <input type="checkbox" asp-for="ShowStageFrontPaTowers" id="showStageFrontPaTowers">
+                                            <span>Wieże rusztowania z przodu sceny (lewo / prawo, 40 cm od słupa dachu)</span>
                                         </label>
+                                        <div id="stageFrontPaTowerSubOpts" class="sub-options hidden">
+                                            <div class="form-group">
+                                                <label>Szerokość wieży</label>
+                                                <select asp-for="StageFrontPaTowerWidth" id="stageFrontPaTowerWidth" class="form-select"
+                                                        data-saved="@(Model.StageFrontPaTowerWidth > 0 ? Model.StageFrontPaTowerWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "4.14")"></select>
+                                                <small id="stageFrontTowerWidthHint" class="form-text text-muted">Samo PA: 2,07 m. Sam telebim: 2,07–6,21 m. PA + telebim: 4,14–8,28 m (PA przy scenie).</small>
+                                            </div>
+                                            <input type="hidden" asp-for="StageFrontTowerPaBays" />
+                                            <label class="custom-check">
+                                                <input type="checkbox" asp-for="ShowStageFrontTowerPa" id="showStageFrontTowerPa">
+                                                <span>Pokaż nagłośnienie w wieży</span>
+                                            </label>
+                                            <label class="custom-check">
+                                                <input type="checkbox" asp-for="ShowStageFrontTowerTelebim" id="showStageFrontTowerTelebim">
+                                                <span>Pokaż telebim na wieży</span>
+                                            </label>
+                                            <label class="custom-check">
+                                                <input type="checkbox" asp-for="ShowStageFrontTowerBallast" id="showStageFrontTowerBallast">
+                                                <span>Pokaż balasty (Mausery)</span>
+                                            </label>
+                                        </div>
                                     </div>
-                                    <div class="form-group">
+                                    <div id="wingOption" class="form-group">
                                         <label>Wingi (PA Wings)</label>
                                         <div class="row-2">
                                             <div class="col">
@@ -370,15 +438,147 @@
                                             </div>
                                         </div>
                                     </div>
+                                    <div class="form-group">
+                                        <label style="font-size:0.85em; opacity:0.9">Rig pod obwiednią — do 4 kresek (liny z góry kraty, belka 60 cm pod osią)</label>
+                                        <label class="custom-check">
+                                            <input type="checkbox" asp-for="ProlyteRigTelebimBeam" id="prolyteRigTelebimBeam">
+                                            <span>Belka 11 m pod telebim — tył</span>
+                                        </label>
+                                        <div class="mt-2">
+                                            <input type="file" id="telebimVideoFileRoof" accept="video/*,image/*,.mp4,.m4v,.webm,.mov,.mkv,.avi,.jpeg,.jpg,.png,.gif,.webp,.bmp,.svg" class="form-control form-control-sm" />
+                                        </div>
+                                        <label class="custom-check">
+                                            <input type="checkbox" asp-for="ProlyteRigLightBeamFront" id="prolyteRigLightBeamFront">
+                                            <span>Belka 12,2 m — przód sceny (60 cm od przedniej obwiedni)</span>
+                                        </label>
+                                        <label class="custom-check">
+                                            <input type="checkbox" asp-for="ProlyteRigLightBeam1" id="prolyteRigLightBeam1">
+                                            <span>Belka 12,2 m — 1 m od tyłu</span>
+                                        </label>
+                                        <label class="custom-check">
+                                            <input type="checkbox" asp-for="ProlyteRigLightBeam2" id="prolyteRigLightBeam2">
+                                            <span>Belka 12,2 m — 2 m od tyłu</span>
+                                        </label>
+                                    </div>
                                 </div>
 
                                 <div id="layherOptions" class="sub-options hidden">
                                     <div class="form-group">
                                         <label class="custom-check">
                                             <input type="checkbox" asp-for="LayherScrim" id="layherScrim">
-                                            <span>Pełne siatki (Tył/Boki)</span>
+                                            <span>Poka siatki</span>
                                         </label>
                                     </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="sectionSobel" class="config-section active hidden">
+                        <div class="section-header" onclick="toggleSection(this)">
+                            <span>2. Scena Sobel 2025</span> <i class="bi bi-chevron-down"></i>
+                        </div>
+                        <div class="section-content">
+                            <p class="form-text text-muted" style="margin-bottom:12px">
+                                Podłoga Layher 14×12 m (2,07), dach Alustage ~14×10 m, most LED 16 m (trójkąt),
+                                rusztowanie z przodu 2 oczka głębokości — jak trasa Sobel 2025 (Świdnica, Poznań, Gdańsk).
+                            </p>
+                            <div class="form-group">
+                                <label>Wysokość podłogi <span class="val" id="sobelStageHeight_val">1.5m</span></label>
+                                <input type="range" id="sobelStageHeight" min="1.0" max="2.5" step="0.1" value="1.5">
+                            </div>
+                            <div class="form-group">
+                                <label>Prześwit dachu Alustage <span class="val" id="sobelRoofClearance_val">8m</span></label>
+                                <input type="range" id="sobelRoofClearance" name="RoofClearance" min="6" max="12" step="0.5" value="8">
+                            </div>
+                            <div class="form-group">
+                                <label>Warstwy wizualizacji</label>
+                                <label class="custom-check">
+                                    <input type="checkbox" asp-for="SobelShowFloor" id="sobelShowFloor" checked>
+                                    <span>Podłoga Layher (14×12 m)</span>
+                                </label>
+                                <label class="custom-check">
+                                    <input type="checkbox" asp-for="SobelShowScaffold" id="sobelShowScaffold" checked>
+                                    <span>Rusztowanie (front + skrzydła)</span>
+                                </label>
+                                <label class="custom-check">
+                                    <input type="checkbox" asp-for="SobelShowRoof" id="sobelShowRoof" checked>
+                                    <span>Dach Alustage</span>
+                                </label>
+                                <label class="custom-check">
+                                    <input type="checkbox" asp-for="SobelShowBridge" id="sobelShowBridge" checked>
+                                    <span>Most LED 16 m (trójkąt)</span>
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label>Dodatki</label>
+                                <label class="custom-check">
+                                    <input type="checkbox" asp-for="SobelShowMauzers" id="sobelShowMauzers">
+                                    <span>Mauzery przy skrzydłach</span>
+                                </label>
+                                <label class="custom-check">
+                                    <input type="checkbox" asp-for="SobelShowTelebim" id="sobelShowTelebim">
+                                    <span>Telebim na moście</span>
+                                </label>
+                                <label class="custom-check">
+                                    <input type="checkbox" asp-for="SobelShowPa" id="sobelShowPa">
+                                    <span>Nagłośnienie (kolumny PA)</span>
+                                </label>
+                                <label class="custom-check">
+                                    <input type="checkbox" id="sobelAlustageScrim">
+                                    <span>Siatki / kotary Alustage</span>
+                                </label>
+                                <label class="custom-check">
+                                    <input type="checkbox" id="sobelShowStageMannequins">
+                                    <span>Manekiny na podłodze</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="sectionGate" class="config-section active hidden">
+                        <div class="section-header" onclick="toggleSection(this)">
+                            <span>3. Brama</span> <i class="bi bi-chevron-down"></i>
+                        </div>
+                        <div class="section-content">
+                            <div class="form-group">
+                                <label>Szerokość wieży</label>
+                                <select id="gateTowerWidth" name="GateTowerWidth" class="form-select"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Głębokość wieży</label>
+                                <select id="gateTowerDepth" name="GateTowerDepth" class="form-select"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Wysokość wieży <span class="val" id="gateTowerHeight_val">10m</span> (2–16 m)</label>
+                                <input type="range" id="gateTowerHeight" name="GateTowerHeight" min="2" max="16" step="0.5" value="10">
+                            </div>
+                            <div class="form-group">
+                                <label>Odległość między wieżami</label>
+                                <select id="gateTowerGap" name="GateTowerGap" class="form-select"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>Połączenie wież</label>
+                                <select id="gateConnectionType" name="GateConnectionType" class="form-select">
+                                    <option value="none">Brak</option>
+                                    <option value="truss">Dwie kraty H40V (góra i 2 m niżej)</option>
+                                    <option value="bridge">Most rusztowaniowy (ostatnie 2 m)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="custom-check">
+                                    <input type="checkbox" id="gateShowMauzers" name="GateShowMauzers">
+                                    <span>Pokaż mauzery</span>
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="custom-check">
+                                    <input type="checkbox" id="gateShowBanner" name="GateShowBanner">
+                                    <span>Pokaż banery</span>
+                                </label>
+                                <input type="hidden" id="gateBannerUrlHidden" name="GateBannerUrl" />
+                                <div class="mt-2">
+                                    <input type="file" id="gateBannerFile" accept="image/*,.jpeg,.jpg,.png,.gif,.webp,.bmp,.svg" class="form-control form-control-sm" />
                                 </div>
                             </div>
                         </div>
@@ -398,15 +598,14 @@
                                 <div class="form-group">
                                     <label>Typ Konstrukcji</label>
                                     <select asp-for="FohType" id="fohType" class="form-select">
-                                        <option value="ground">Parterowy (1 poziom)</option>
-                                        <option value="twoStory">Piętrowy (2 poziomy)</option>
-                                        <option value="threeStory">Trzypiętrowy (3 poziomy)</option>
+                                        <option value="ground">Parterowy</option>
+                                        <option value="twoStory">Dwópiętrowy</option>
+                                        <option value="threeStory">Trzypiętrowy</option>
                                     </select>
                                 </div>
                                 <div class="form-group">
                                     <label>Szerokość FOH</label>
                                     <select asp-for="FohWidth" id="fohWidth" class="form-select">
-                                        <option value="2.07">2.07m</option>
                                         <option value="4.14">4.14m</option>
                                         <option value="6.21">6.21m</option>
                                     </select>
@@ -414,41 +613,70 @@
                                 <div class="form-group">
                                     <label>Głębokość FOH</label>
                                     <select asp-for="FohDepth" id="fohDepth" class="form-select">
-                                        <option value="2.07">2.07m</option>
                                         <option value="4.14">4.14m</option>
                                         <option value="6.21">6.21m</option>
                                     </select>
                                 </div>
                                 <div class="form-group">
-                                    <label>Odległość od sceny <span class="val" id="fohDist_val">20m</span></label>
-                                    <input type="range" asp-for="FohDist" id="fohDist" min="10" max="50" step="1">
+                                    <label><span id="fohDistLabelText">Odległość od sceny</span> <span class="val" id="fohDist_val">20m</span></label>
+                                    <input type="range" asp-for="FohDist" id="fohDist" min="20" max="50" step="1">
                                 </div>
-                                
+                                <div class="form-group">
+                                    <label class="custom-check">
+                                        <input type="checkbox" asp-for="ShowFohMannequins" id="showFohMannequins">
+                                        <span>Pokaż manekiny na parterze FOH (3 szt., 1,8 m, żółte patyczaki)</span>
+                                    </label>
+                                </div>
+                                <div id="layherRoofLockFohTowerBlock">
                                 <div class="form-group" style="margin-top: 20px; border-top: 1px solid #333; padding-top: 15px;">
                                     <label class="custom-check">
                                         <input type="checkbox" asp-for="FohTower" id="fohTower">
-                                        <span>Wieża Delay (Tył FOH)</span>
+                                        <span>Wieża z tyłu Foha</span>
                                     </label>
                                 </div>
                                 
                                 <div id="towerOptions" class="sub-options hidden">
                                     <div class="form-group">
-                                        <label>Głębokość Wieży</label>
+                                        <label>Głębokość wieży</label>
                                         <select asp-for="TowerDepth" id="towerDepth" class="form-select">
-                                            <option value="2.07">2.07 m (1 klatka)</option>
-                                            <option value="4.14">4.14 m (2 klatki)</option>
+                                            <option value="2.07">2,07 m (1 klatka)</option>
+                                            <option value="4.14">4,14 m (2 klatki)</option>
                                         </select>
                                     </div>
                                     <div class="form-group">
-                                        <label>Wysokość Wieży <span class="val" id="towerHeight_val">6.0m</span></label>
-                                        <input type="range" asp-for="TowerHeight" id="towerHeight" min="4.0" max="16.0" step="0.5">
+                                        <label>Wysokość wieży <span class="val" id="towerHeight_val">10m</span> (8–14 m)</label>
+                                        <input type="range" asp-for="TowerHeight" id="towerHeight" min="8" max="14" step="0.5">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="custom-check">
+                                            <input type="checkbox" asp-for="ShowMausery" id="showTowerMauzers">
+                                            <span>Pokaż mauzery</span>
+                                        </label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="custom-check">
+                                            <input type="checkbox" id="showTowerSpeakers" @(Model.TowerWidthBays > 0 ? "checked" : null)>
+                                            <span>Pokaż nagłośnienie </span>
+                                        </label>
+                                        <input type="hidden" asp-for="TowerWidthBays" id="towerSpeakersPersist">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="custom-check">
+                                            <input type="checkbox" asp-for="ShowTowerLighting" id="showTowerLighting">
+                                            <span>Pokaż oświetlenie</span>
+                                        </label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="custom-check">
+                                            <input type="checkbox" asp-for="ShowTelebim" id="showTelebim">
+                                            <span>Pokaż telebim</span>
+                                        </label>
+                                        <input type="hidden" asp-for="TelebimVideoUrl" id="telebimVideoUrlHidden" />
+                                        <div class="mt-2">
+                                            <input type="file" id="telebimVideoFile" accept="video/*,image/*,.mp4,.m4v,.webm,.mov,.mkv,.avi,.jpeg,.jpg,.png,.gif,.webp,.bmp,.svg" class="form-control form-control-sm" />
+                                        </div>
                                     </div>
                                 </div>
-                                <div class="form-group">
-                                    <label class="custom-check">
-                                        <input type="checkbox" asp-for="ShowMausery" id="showMausery">
-                                        <span>Pokaż Mausery (balast)</span>
-                                    </label>
                                 </div>
                             </div>
                         </div>
@@ -459,59 +687,89 @@
                             <span>5. Dodatki</span> <i class="bi bi-chevron-down"></i>
                         </div>
                         <div class="section-content">
+                            <div id="layherRoofLockCatwalkBlock">
                             <div class="form-group">
-                                <label>Wybieg (Catwalk)</label>
+                                <label>Wybieg</label>
                                 <select asp-for="CatwalkType" id="catwalkType" class="form-select">
                                     <option value="none">Brak</option>
-                                    <option value="single">Prosty</option>
-                                    <option value="double">Podwójny T</option>
+                                    <option value="single">Prosty (jeden)</option>
+                                    <option value="double">Dwa obok siebie</option>
                                 </select>
                             </div>
                             <div id="catwalkOptions" class="sub-options hidden">
                                 <div class="form-group">
-                                    <label>Długość Wybiegu</label>
-                                    <select asp-for="CatwalkDepth" id="catwalkDepth" class="form-select">
-                                        <option value="4.14">4.14 m</option>
-                                        <option value="6.21">6.21 m</option>
-                                        <option value="8.28">8.28 m</option>
+                                    <label>Długość wybiegu</label>
+                                    <select asp-for="CatwalkDepth" id="catwalkDepth" class="form-select"
+                                            data-saved="@(Model.CatwalkDepth > 0 ? Model.CatwalkDepth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "4.14")"></select>
+                                    <small class="form-text text-muted">Maks. 10,35 m (dach Prolyte).</small>
+                                </div>
+                                <div class="form-group">
+                                    <label>Szerokość wybiegu</label>
+                                    <select asp-for="CatwalkWidth" id="catwalkWidth" class="form-select">
+                                        <option value="2.07">2,07 m</option>
+                                        <option value="3.11">3,11 m (2,07 + 1,04)</option>
                                     </select>
                                 </div>
+                                <div class="form-group">
+                                    <label class="custom-check">
+                                        <input type="checkbox" asp-for="ShowCatwalkIsland" id="showCatwalkIsland">
+                                        <span>Wyspa na końcu wybiegu (<span id="catwalkIslandSizeLabel">4,14 × 4,14 m</span>)</span>
+                                    </label>
+                                    <small class="form-text text-muted">Przy szer. 2,07 m — wyspa 4,14×4,14; przy 3,11 m — 6,21×6,21.</small>
+                                </div>
+                                <div id="catwalkDoubleOptions" class="hidden">
+                                    <div class="form-group">
+                                        <label>Odstęp między wybiegami</label>
+                                        <select asp-for="CatwalkGap" id="catwalkGap" class="form-select"
+                                                data-saved="@(Model.CatwalkGap > 0 ? Model.CatwalkGap.ToString(System.Globalization.CultureInfo.InvariantCulture) : "2.07")"></select>
+                                        <small class="form-text text-muted">Moduł Layher: 1,04–4,14 m.</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>Kąt rozwarcia (V): <span id="catwalkAngleDeg_val">0</span>°</label>
+                                        <input type="range" asp-for="CatwalkAngleDeg" id="catwalkAngleDeg" min="0" max="45" step="1" />
+                                        <small id="catwalkAngleHint" class="form-text text-muted">0° = prosto do widowni; lewy w lewo, prawy w prawo (max 45°).</small>
+                                    </div>
+                                </div>
+                            </div>
                             </div>
 
+                            <div id="layherRoofLockRiserBlock">
                             <div class="form-group">
                                 <label>Risery boczne (Monitor/Tech)</label>
-                                <select asp-for="RiserCount" id="riserCount" class="form-select">
-                                    <option value="0">Brak</option>
-                                    <option value="1">1 Riser</option>
-                                    <option value="2">2 Risery</option>
+                                <select id="riserPreset" class="form-select" aria-describedby="riserPresetHint">
+                                    <option value="none">Brak</option>
+                                    <option value="left">Lewy rejzer</option>
+                                    <option value="right">Prawy rejzer</option>
+                                    <option value="both">Rejzery po dwóch stronach</option>
                                 </select>
+                                <small id="riserPresetHint" class="form-text text-muted">Moduł i opcje poniżej dotyczą wybranych rejzerów.</small>
+                                <input type="hidden" asp-for="RiserCount" id="riserCount" />
+                                <input type="hidden" asp-for="RiserSide" id="riserSide" />
                             </div>
                             <div id="riserOptions" class="sub-options hidden">
                                 <div class="form-group">
-                                    <label>Strona</label>
-                                    <select asp-for="RiserSide" id="riserSide" class="form-select">
-                                        <option value="left">Lewa (Stage Left)</option>
-                                        <option value="right">Prawa (Stage Right)</option>
-                                        <option value="both">Obie strony</option>
+                                    <label>Moduł (Layher jak scena — siatka / podesty)</label>
+                                    <select id="riserSizePair" class="form-select" aria-describedby="riserSizeHint">
+                                        <option value="6.21|4.14">6,21 × 4,14 m (jak dach Layher 6,21 / 4,14)</option>
+                                        <option value="8.28|6.21">8,28 × 6,21 m</option>
                                     </select>
+                                    <small id="riserSizeHint" class="form-text text-muted">Szerokość wzdłuż krawędzi sceny × głębokość od sceny.</small>
+                                    <input type="hidden" asp-for="RiserWidth" id="riserWidth" />
+                                    <input type="hidden" asp-for="RiserDepth" id="riserDepth" />
                                 </div>
                                 <div class="form-group">
-                                    <label>Wymiary Risera</label>
-                                    <div class="row-2">
-                                        <div class="col">
-                                            <select asp-for="RiserWidth" id="riserWidth" class="form-select">
-                                                <option value="2.07">2.07 m</option>
-                                                <option value="4.14">4.14 m</option>
-                                            </select>
-                                        </div>
-                                        <div class="col">
-                                            <select asp-for="RiserDepth" id="riserDepth" class="form-select">
-                                                <option value="2.07">2.07 m</option>
-                                                <option value="4.14">4.14 m</option>
-                                            </select>
-                                        </div>
-                                    </div>
+                                    <label class="custom-check">
+                                        <input type="checkbox" asp-for="RiserWallGrid" id="riserWallGrid">
+                                        <span>Siatki na ścianach zewnętrznych (bez styku ze sceną)</span>
+                                    </label>
                                 </div>
+                                <div class="form-group">
+                                    <label class="custom-check">
+                                        <input type="checkbox" asp-for="DisableRiserRoof" id="disableRiserRoof">
+                                        <span>Wyłącz dach nad rejzerami</span>
+                                    </label>
+                                </div>
+                            </div>
                             </div>
                         </div>
                     </div>
@@ -521,6 +779,7 @@
             
             <div class="sidebar-footer">
                 <button type="button" id="btnSave" class="btn-primary-custom"><i class="bi bi-floppy2-fill"></i> Zapisz Projekt</button>
+                <button type="button" id="btnDownloadPdf" class="btn-pdf-custom"><i class="bi bi-file-earmark-pdf"></i> Pobierz projekt (PDF)</button>
             </div>
             
             <div class="status-bar-custom">
@@ -545,15 +804,21 @@
 </div>
 
 <script type="module">
-    import { initApp, updateSceneData, getScreenshot, resetCamera, toggleGrid } from '/js/3d/main.js?v=@DateTime.Now.Ticks';
+    import { initApp, updateSceneData, getScreenshot, captureView, resetCamera, toggleGrid } from '/js/3d/main.js?v=@DateTime.Now.Ticks';
+    import { generateProjectPdf } from '/js/3d/projectPdfExport.js?v=@DateTime.Now.Ticks';
     
     window.resetCamera = resetCamera;
     window.toggleGrid = toggleGrid;
 
     let debounceTimer;
     
-    const savedStageWidth = @(Model.StageWidth > 0 ? Model.StageWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "10.35");
-    const savedStageDepth = @(Model.StageDepth > 0 ? Model.StageDepth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "8.28");
+    const savedStageWidth = @(Model.StageWidth > 0 ? Model.StageWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "13.46");
+    const savedStageDepth = @(Model.StageDepth > 0 ? Model.StageDepth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "11.39");
+    const savedCatwalkDepth = @(Model.CatwalkDepth > 0 ? Model.CatwalkDepth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "4.14");
+    const savedCatwalkGap = @(Model.CatwalkGap > 0 ? Model.CatwalkGap.ToString(System.Globalization.CultureInfo.InvariantCulture) : "2.07");
+    const savedCatwalkWidth = @(Model.CatwalkWidth > 0 ? Model.CatwalkWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "2.07");
+    const savedCatwalkAngleDeg = @Model.CatwalkAngleDeg.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    const savedStageFrontPaTowerWidth = @(Model.StageFrontPaTowerWidth > 0 ? Model.StageFrontPaTowerWidth.ToString(System.Globalization.CultureInfo.InvariantCulture) : "4.14");
 
     window.toggleSection = function(el) {
         el.parentElement.classList.toggle('collapsed');
@@ -584,6 +849,146 @@
         };
     }
 
+    /** Checkbox z formularza: kilka możliwych id + name (Tag Helper czasem zmienia id). */
+    function readConfigCheckbox(...idsAndOptionalName) {
+        const form = document.getElementById('configForm');
+        const names = [];
+        for (const key of idsAndOptionalName) {
+            if (!key) continue;
+            if (typeof key === 'string' && key.startsWith('name:')) {
+                names.push(key.slice(5));
+                continue;
+            }
+            const el = document.getElementById(key);
+            if (el && 'checked' in el) return !!el.checked;
+        }
+        if (form && names.length) {
+            for (const name of names) {
+                const el = form.querySelector(
+                    `input[type="checkbox"][name="${name}"]`
+                );
+                if (el && 'checked' in el) return !!el.checked;
+            }
+        }
+        return false;
+    }
+
+    function readFileAsDataURL(file) {
+        return new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(fr.result);
+            fr.onerror = () => reject(new Error('read file'));
+            fr.readAsDataURL(file);
+        });
+    }
+
+    /** Rozpoznanie image/video po bajtach (gdy przeglądarka da pusty typ lub octet-stream). Musi być zgodne z FohSystem.js. */
+    function sniffTelebimDataUrlMime(dataUrl) {
+        if (typeof dataUrl !== 'string' || !dataUrl.includes(';base64,')) return null;
+        const comma = dataUrl.indexOf(';base64,');
+        let b64 = dataUrl.slice(comma + 8, comma + 8 + 800);
+        const pad = b64.length % 4;
+        if (pad) b64 += '='.repeat(4 - pad);
+        let bin;
+        try {
+            bin = atob(b64);
+        } catch {
+            return null;
+        }
+        if (!bin || bin.length < 12) return null;
+        const b = (i) => bin.charCodeAt(i);
+        if (b(0) === 0xff && b(1) === 0xd8 && b(2) === 0xff) return 'image/jpeg';
+        if (b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4e && b(3) === 0x47) return 'image/png';
+        if (bin.slice(0, 6) === 'GIF89a' || bin.slice(0, 6) === 'GIF87a') return 'image/gif';
+        if (bin.slice(0, 4) === 'RIFF' && bin.slice(8, 12) === 'WEBP') return 'image/webp';
+        if (b(0) === 0x42 && b(1) === 0x4d) return 'image/bmp';
+        const head = bin.slice(0, 256).toLowerCase();
+        if (/^\s*<\?xml/.test(head) || /^\s*<svg[\s>]/.test(head)) return 'image/svg+xml';
+        for (let i = 0; i <= 64 && i + 8 <= bin.length; i++) {
+            if (bin.slice(i, i + 4) === 'ftyp') {
+                const brand = bin.slice(i + 4, i + 8);
+                if (brand === 'qt  ' || brand === 'QT  ') return 'video/quicktime';
+                return 'video/mp4';
+            }
+        }
+        if (b(0) === 0x1a && b(1) === 0x45 && b(2) === 0xdf && b(3) === 0xa3) return 'video/webm';
+        if (bin.slice(0, 4) === 'OggS') return 'video/ogg';
+        return null;
+    }
+
+    /**
+     * FileReader często zwraca data:;base64 lub application/octet-stream — uzupełniamy MIME z file.type lub rozszerzenia (wideo / obraz).
+     */
+    function normalizeTelebimMediaDataUrl(file, dataUrl) {
+        if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return dataUrl;
+        const match = /^data:([^;,]*)(;base64,.+)/i.exec(dataUrl);
+        if (!match) return dataUrl;
+        const mime = (match[1] || '').toLowerCase().trim();
+        const tail = match[2];
+        if (mime.startsWith('image/')) return dataUrl;
+        if (mime.startsWith('video/')) {
+            const sniffed = sniffTelebimDataUrlMime(dataUrl);
+            if (
+                sniffed &&
+                sniffed.startsWith('video/') &&
+                sniffed !== mime
+            ) {
+                return `data:${sniffed}${tail}`;
+            }
+            return dataUrl;
+        }
+        const ext = (
+            (file && file.name && file.name.includes('.')
+                ? file.name.split('.').pop()
+                : '') || ''
+        ).toLowerCase();
+        const imgByExt = {
+            jpg: 'image/jpeg',
+            jpeg: 'image/jpeg',
+            png: 'image/png',
+            gif: 'image/gif',
+            webp: 'image/webp',
+            bmp: 'image/bmp',
+            svg: 'image/svg+xml'
+        };
+        const vidByExt = {
+            mp4: 'video/mp4',
+            m4v: 'video/mp4',
+            webm: 'video/webm',
+            mov: 'video/quicktime',
+            mkv: 'video/x-matroska',
+            avi: 'video/x-msvideo',
+            ogv: 'video/ogg',
+            ogg: 'video/ogg',
+            mpeg: 'video/mpeg',
+            mpg: 'video/mpeg',
+            ts: 'video/mp2t',
+            wmv: 'video/x-ms-wmv'
+        };
+        if (file && file.type && file.type.startsWith('image/')) {
+            return `data:${file.type}${tail}`;
+        }
+        if (file && file.type && file.type.startsWith('video/')) {
+            const sniffed = sniffTelebimDataUrlMime(dataUrl);
+            if (
+                sniffed &&
+                sniffed.startsWith('video/') &&
+                sniffed !== file.type.toLowerCase().trim()
+            ) {
+                return `data:${sniffed}${tail}`;
+            }
+            return `data:${file.type}${tail}`;
+        }
+        if (imgByExt[ext]) return `data:${imgByExt[ext]}${tail}`;
+        if (vidByExt[ext]) return `data:${vidByExt[ext]}${tail}`;
+        if (mime === 'application/octet-stream' || mime === '') {
+            const sniffed = sniffTelebimDataUrlMime(dataUrl);
+            if (sniffed) return `data:${sniffed}${tail}`;
+            return `data:video/mp4${tail}`;
+        }
+        return dataUrl;
+    }
+
     document.getElementById('btnSave').addEventListener('click', async () => {
         const btn = document.getElementById('btnSave');
         const form = document.getElementById('configForm');
@@ -603,6 +1008,53 @@
             if (imgInput) {
                 imgInput.value = imgData || "";
             }
+            const tsp = document.getElementById('towerSpeakersPersist');
+            const stsp = document.getElementById('showTowerSpeakers');
+            if (tsp && stsp) {
+                tsp.value = stsp.checked ? '1' : '0';
+            }
+            const tvf = document.getElementById('telebimVideoFile');
+            const tvfRoof = document.getElementById('telebimVideoFileRoof');
+            const tvh = document.getElementById('telebimVideoUrlHidden');
+            const f = tvf?.files?.[0] || tvfRoof?.files?.[0];
+            if (f && tvh) {
+                const raw = await readFileAsDataURL(f);
+                tvh.value = normalizeTelebimMediaDataUrl(f, raw);
+            }
+
+            const hasRoofSave = document.getElementById('includeRoof')?.checked;
+            const rtSave = (document.getElementById('roofType')?.value || '').toLowerCase();
+            ['catwalkType', 'catwalkDepth', 'catwalkGap', 'catwalkWidth', 'catwalkAngleDeg', 'showCatwalkIsland'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = false;
+            });
+            if (hasRoofSave && rtSave === 'layher') {
+                const ct = document.getElementById('catwalkType');
+                if (ct) {
+                    ct.disabled = false;
+                    ct.value = 'none';
+                }
+                const cDepth = document.getElementById('catwalkDepth');
+                const cGap = document.getElementById('catwalkGap');
+                const cWidth = document.getElementById('catwalkWidth');
+                const cAng = document.getElementById('catwalkAngleDeg');
+                if (cDepth) { cDepth.disabled = false; cDepth.value = '0'; }
+                if (cGap) { cGap.disabled = false; cGap.value = '2.07'; }
+                if (cWidth) { cWidth.disabled = false; cWidth.value = '2.07'; }
+                if (cAng) { cAng.disabled = false; cAng.value = '0'; }
+                applyRiserPreset('none');
+                syncRiserPresetSelectFromHidden();
+                const ft = document.getElementById('fohTower');
+                if (ft) {
+                    ft.disabled = false;
+                    ft.checked = false;
+                }
+                const ifoh = document.getElementById('includeFoh');
+                if (ifoh) {
+                    ifoh.disabled = false;
+                    ifoh.checked = false;
+                }
+            }
             
             form.submit();
         } catch (e) {
@@ -613,32 +1065,128 @@
         }
     });
 
-    function updateStageOptions(mode, maxModules = 15, forceW = null, forceD = null) {
+    document.getElementById('btnDownloadPdf').addEventListener('click', async () => {
+        const btn = document.getElementById('btnDownloadPdf');
+        const form = document.getElementById('configForm');
+        if (!form.checkValidity()) {
+            form.reportValidity();
+            return;
+        }
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Generowanie PDF...';
+        try {
+            await generateProjectPdf(captureView);
+        } catch (e) {
+            console.error('PDF export', e);
+            alert('Nie udało się wygenerować PDF: ' + (e && e.message ? e.message : e));
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    });
+
+    const ALUSTAGE_ENVELOPE_DEPTH_M = 10.4;
+    const ALUSTAGE_SUSPENDED_SIDE_M = 0.7;
+
+    function _alustageStageDims() {
+        const envW = parseFloat(document.getElementById('alustageEnvelopeWidth')?.value) || 12.7;
+        const variant = (document.getElementById('alustageVariant')?.value || 'standard').toLowerCase();
+        const ext = variant === 'suspended_scaffold' ? ALUSTAGE_SUSPENDED_SIDE_M : 0;
+        return {
+            w: envW + 2 * ext,
+            d: ALUSTAGE_ENVELOPE_DEPTH_M + 2 * ext
+        };
+    }
+
+    function updateAlustageStageOptions() {
+        const { w, d } = _alustageStageDims();
+        updateStageOptions('alustage_fixed', 15, w, d);
+    }
+
+    function applyAlustageRoofUi() {
+        const variant = (document.getElementById('alustageVariant')?.value || 'standard').toLowerCase();
+        document.getElementById('alustageSuspensionOptions')?.classList.toggle(
+            'hidden',
+            variant !== 'suspended_scaffold'
+        );
+        updateAlustageStageOptions();
+    }
+
+    /** Scena z dachem + Prolyte Standard → max szer. / głęb. podłogi (dach MPT 12×10). */
+    function _prolyteStandardStageCaps() {
+        const type = document.getElementById('mainType')?.value;
+        if (type !== 'stageWithRoof') return { maxW: null, maxD: null };
+        const roofType = (document.getElementById('roofType')?.value || '').toLowerCase();
+        const pVariant = (document.getElementById('prolyteVariant')?.value || '').toLowerCase();
+        if (roofType === 'prolyte' && (pVariant === 'standard' || pVariant === 'frame'))
+            return { maxW: 11.39, maxD: 9.32 };
+        return { maxW: null, maxD: null };
+    }
+
+    /**
+     * Głębokość podłogi: twarda lista do 9,32 m (dach Prolyte Standard) — bez 10,35 m w ogóle w tym selectcie.
+     */
+    const PROLYTE_STD_DEPTH_OPTIONS_HTML = [
+        ['1.04', '1.04m'], ['2.07', '2.07m'], ['3.11', '3.11m'], ['4.14', '4.14m'],
+        ['5.18', '5.18m'], ['6.21', '6.21m'], ['7.25', '7.25m'], ['8.28', '8.28m'], ['9.32', '9.32m']
+    ].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+
+    function updateStageOptions(mode, maxModules = 15, forceW = null, forceD = null, maxWidth = null, maxDepth = null, hardProlyteStdDepthList = false) {
         const wSel = document.getElementById('stageWidth');
         const dSel = document.getElementById('stageDepth');
-        
+        if (!wSel || !dSel) return;
+
         const currentW = parseFloat(wSel.value);
         const currentD = parseFloat(dSel.value);
 
-        let opts = "";
+        const maxWNum = (maxWidth !== null && maxWidth !== undefined && maxWidth !== '') ? Number(maxWidth) : null;
+        const maxDNum = (maxDepth !== null && maxDepth !== undefined && maxDepth !== '') ? Number(maxDepth) : null;
+        const widthOk = (v) => maxWNum === null || !Number.isFinite(maxWNum) || Math.round(v * 100) <= Math.round(maxWNum * 100);
+        const depthOk = (v) => maxDNum === null || !Number.isFinite(maxDNum) || Math.round(v * 100) <= Math.round(maxDNum * 100);
+
+        let optsW = "", optsD = "";
         if (mode === 'layher_roof') {
-            opts += `<option value="2.07">2.07m</option>`;
-            opts += `<option value="4.14">4.14m</option>`;
-            opts += `<option value="6.21">6.21m</option>`;
+            optsW = optsD = `<option value="2.07">2.07m</option><option value="4.14">4.14m</option><option value="6.21">6.21m</option>`;
+        } else if (mode === 'alustage_fixed') {
+            const w = forceW ?? 12.7;
+            const d = forceD ?? ALUSTAGE_ENVELOPE_DEPTH_M;
+            optsW = `<option value="${w}">${w} m</option>`;
+            optsD = `<option value="${d}">${d} m</option>`;
+        } else if (mode === 'prolyte_layher_base') {
+            optsW = `<option value="13.46">13.46 m</option>`;
+            optsD = `<option value="11.39">11.39 m</option>`;
+        } else if (hardProlyteStdDepthList) {
+            optsW = `<option value="1.04">1.04m</option>`;
+            for (let i = 1; i <= maxModules; i++) {
+                const valFull = (i * 2.07).toFixed(2);
+                const vF = parseFloat(valFull);
+                if (widthOk(vF)) optsW += `<option value="${valFull}">${valFull}m</option>`;
+                if (i < maxModules) {
+                    const valHalf = (i * 2.07 + 1.04).toFixed(2);
+                    const vH = parseFloat(valHalf);
+                    if (widthOk(vH)) optsW += `<option value="${valHalf}">${valHalf}m</option>`;
+                }
+            }
+            optsD = PROLYTE_STD_DEPTH_OPTIONS_HTML;
         } else {
-            opts += `<option value="1.04">1.04m</option>`;
+            optsW = optsD = `<option value="1.04">1.04m</option>`;
             for(let i=1; i<=maxModules; i++) {
                 let valFull = (i * 2.07).toFixed(2);
-                opts += `<option value="${valFull}">${valFull}m</option>`;
+                const vF = parseFloat(valFull);
+                if (widthOk(vF)) optsW += `<option value="${valFull}">${valFull}m</option>`;
+                if (depthOk(vF)) optsD += `<option value="${valFull}">${valFull}m</option>`;
                 if (i < maxModules) {
                     let valHalf = (i * 2.07 + 1.04).toFixed(2);
-                    opts += `<option value="${valHalf}">${valHalf}m</option>`;
+                    const vH = parseFloat(valHalf);
+                    if (widthOk(vH)) optsW += `<option value="${valHalf}">${valHalf}m</option>`;
+                    if (depthOk(vH)) optsD += `<option value="${valHalf}">${valHalf}m</option>`;
                 }
             }
         }
 
-        wSel.innerHTML = opts;
-        dSel.innerHTML = opts;
+        wSel.innerHTML = optsW;
+        dSel.innerHTML = optsD;
 
         const setSelectValue = (sel, val) => {
             let found = false;
@@ -667,113 +1215,841 @@
         setSelectValue(dSel, finalD);
     }
 
+    const RISER_PAIR_621_414 = '6.21|4.14';
+    const RISER_PAIR_828_621 = '8.28|6.21';
+
+    /**
+     * Ukryte RiserCount / RiserSide zgodnie z jednym selectem (brak | lewy | prawy | obie strony).
+     */
+    function applyRiserPreset(preset) {
+        const rc = document.getElementById('riserCount');
+        const rs = document.getElementById('riserSide');
+        if (!rc || !rs) return;
+        const p = (preset || 'none').toLowerCase();
+        if (p === 'left') {
+            rc.value = '1';
+            rs.value = 'left';
+        } else if (p === 'right') {
+            rc.value = '1';
+            rs.value = 'right';
+        } else if (p === 'both') {
+            rc.value = '2';
+            rs.value = 'both';
+        } else {
+            rc.value = '0';
+            rs.value = 'left';
+        }
+    }
+
+    /** Ustawia select preset z ukrytych pól (edycja / stary zapis). */
+    function syncRiserPresetSelectFromHidden() {
+        const presetEl = document.getElementById('riserPreset');
+        const rc = document.getElementById('riserCount');
+        const rs = document.getElementById('riserSide');
+        if (!presetEl || !rc || !rs) return;
+        const n = parseInt(String(rc.value ?? '0'), 10) || 0;
+        const s = (rs.value ?? 'left').toString().toLowerCase().trim();
+        if (n <= 0) {
+            presetEl.value = 'none';
+            return;
+        }
+        if (s === 'both' || n >= 2) {
+            presetEl.value = 'both';
+            return;
+        }
+        if (s === 'right' || s === 'prawa') {
+            presetEl.value = 'right';
+            return;
+        }
+        presetEl.value = 'left';
+    }
+
+    function syncRiserHiddenFromRiserPresetSelect() {
+        const presetEl = document.getElementById('riserPreset');
+        applyRiserPreset(presetEl?.value || 'none');
+    }
+
+    function syncRiserHiddenFromPair() {
+        const sel = document.getElementById('riserSizePair');
+        const w = document.getElementById('riserWidth');
+        const d = document.getElementById('riserDepth');
+        if (!sel || !w || !d || !sel.value) return;
+        const parts = sel.value.split('|');
+        if (parts.length >= 2) {
+            w.value = parts[0];
+            d.value = parts[1];
+        }
+    }
+
+    /** Dopasowanie listy presetów do ukrytych pól (przy edycji lub starych zapisach). */
+    function matchRiserPairSelectToHidden() {
+        const sel = document.getElementById('riserSizePair');
+        const wEl = document.getElementById('riserWidth');
+        const dEl = document.getElementById('riserDepth');
+        if (!sel || !wEl || !dEl) return;
+        const w = parseFloat(wEl.value);
+        const dp = parseFloat(dEl.value);
+        if (Number.isFinite(w) && Number.isFinite(dp)) {
+            if (Math.abs(w - 8.28) < 0.06 && Math.abs(dp - 6.21) < 0.06) {
+                sel.value = RISER_PAIR_828_621;
+                return;
+            }
+            if (Math.abs(w - 6.21) < 0.06 && Math.abs(dp - 4.14) < 0.06) {
+                sel.value = RISER_PAIR_621_414;
+                return;
+            }
+        }
+        sel.value = RISER_PAIR_621_414;
+        wEl.value = '6.21';
+        dEl.value = '4.14';
+    }
+
+    function ensureRiserHiddenDefaults() {
+        const w = document.getElementById('riserWidth');
+        const d = document.getElementById('riserDepth');
+        if (!w || !d) return;
+        if (!Number.isFinite(parseFloat(w.value)) || parseFloat(w.value) <= 0) w.value = '6.21';
+        if (!Number.isFinite(parseFloat(d.value)) || parseFloat(d.value) <= 0) d.value = '4.14';
+    }
+
+    function _buildLayherModuleList(maxVal) {
+        const vals = [];
+        let v = 1.04;
+        let useShortStep = true; // 1.03, potem 1.04, aby dostać: 2.07, 3.11, 4.14, 5.18...
+        while (v <= maxVal + 1e-6) {
+            vals.push(Math.round(v * 100) / 100);
+            v += useShortStep ? 1.03 : 1.04;
+            useShortStep = !useShortStep;
+        }
+        return vals;
+    }
+
+    function _fillSelectOptions(selectEl, values, defaultValue) {
+        if (!selectEl) return;
+        const fromData = parseFloat(selectEl.getAttribute('data-saved') || '');
+        const prev = parseFloat(selectEl.value);
+        selectEl.innerHTML = '';
+        values.forEach((v) => {
+            const opt = document.createElement('option');
+            opt.value = v.toFixed(2);
+            opt.textContent = `${v.toFixed(2)} m`;
+            selectEl.appendChild(opt);
+        });
+        const fallback = Number.isFinite(prev) && prev > 0
+            ? prev
+            : Number.isFinite(fromData) && fromData > 0
+                ? fromData
+                : defaultValue;
+        const nearest = values.reduce((best, cur) =>
+            Math.abs(cur - fallback) < Math.abs(best - fallback) ? cur : best
+        , values[0]);
+        selectEl.value = nearest.toFixed(2);
+    }
+
+    function ensureSobelDefaults() {
+        const mainType = document.getElementById('mainType')?.value;
+        if (mainType !== 'sobelFestival') return;
+
+        const hEl = document.getElementById('sobelStageHeight');
+        const hVal = document.getElementById('sobelStageHeight_val');
+        const mainH = document.getElementById('stageHeight');
+        if (hEl && hVal) {
+            const h = parseFloat(hEl.value) || 1.5;
+            hVal.innerText = h.toFixed(1) + 'm';
+            // Jedno pole StageHeight w formularzu — sync ze slidera Sobel.
+            if (mainH) mainH.value = String(h);
+        }
+        const cEl = document.getElementById('sobelRoofClearance');
+        const cVal = document.getElementById('sobelRoofClearance_val');
+        if (cEl && cVal) {
+            const c = parseFloat(cEl.value) || 8;
+            cVal.innerText = c.toFixed(1) + 'm';
+        }
+        const mannequinMain = document.getElementById('showStageMannequins');
+        const mannequinSobel = document.getElementById('sobelShowStageMannequins');
+        if (mannequinMain && mannequinSobel) {
+            mannequinMain.checked = mannequinSobel.checked;
+        }
+        const scrimMain = document.getElementById('alustageScrim');
+        const scrimSobel = document.getElementById('sobelAlustageScrim');
+        if (scrimMain && scrimSobel) {
+            scrimMain.checked = scrimSobel.checked;
+        }
+    }
+
+    function ensureGateDefaults() {
+        const widthVals = _buildLayherModuleList(10.35);
+        const depthVals = _buildLayherModuleList(20.7);
+        const gapVals = _buildLayherModuleList(20.7);
+        _fillSelectOptions(document.getElementById('gateTowerWidth'), widthVals, 4.14);
+        _fillSelectOptions(document.getElementById('gateTowerDepth'), depthVals, 4.14);
+        _fillSelectOptions(document.getElementById('gateTowerGap'), gapVals, 4.14);
+        const gateH = document.getElementById('gateTowerHeight');
+        if (gateH) {
+            const h = parseFloat(gateH.value);
+            if (!Number.isFinite(h) || h < 2) gateH.value = '10';
+            if (h > 16) gateH.value = '16';
+        }
+    }
+
+    function catwalkIslandLabel(widthM) {
+        const w = parseFloat(widthM);
+        return Math.abs(w - 3.11) < 0.02 ? '6,21 × 6,21' : '4,14 × 4,14';
+    }
+
+    function updateCatwalkIslandSizeLabel() {
+        const label = document.getElementById('catwalkIslandSizeLabel');
+        const wEl = document.getElementById('catwalkWidth');
+        if (!label || !wEl) return;
+        label.textContent = `${catwalkIslandLabel(wEl.value)} m`;
+    }
+
+    function updateCatwalkAngleLimits() {
+        const angEl = document.getElementById('catwalkAngleDeg');
+        const angVal = document.getElementById('catwalkAngleDeg_val');
+        const hint = document.getElementById('catwalkAngleHint');
+        const islandEl = document.getElementById('showCatwalkIsland');
+        if (!angEl) return;
+        const withIsland = islandEl?.checked === true;
+        const min = withIsland ? 10 : 0;
+        angEl.min = String(min);
+        let a = parseInt(angEl.value, 10);
+        if (!Number.isFinite(a)) a = min;
+        if (a < min) a = min;
+        if (a > 45) a = 45;
+        angEl.value = String(a);
+        if (angVal) angVal.innerText = String(a);
+        if (hint) {
+            hint.textContent = withIsland
+                ? '10°–45° (przy wyspie na końcu); lewy w lewo, prawy w prawo.'
+                : '0° = prosto do widowni; lewy w lewo, prawy w prawo (max 45°).';
+        }
+    }
+
+    function stageFrontTowerWidthModes(towerPaOn, telebimOn) {
+        if (towerPaOn && !telebimOn) {
+            return { widths: [2.07], def: 2.07 };
+        }
+        if (telebimOn && !towerPaOn) {
+            return { widths: [2.07, 4.14, 6.21], def: 2.07 };
+        }
+        if (towerPaOn && telebimOn) {
+            return { widths: [4.14, 6.21, 8.28], def: 4.14 };
+        }
+        return { widths: [2.07, 4.14, 6.21], def: 4.14 };
+    }
+
+    function ensureStageFrontTowerWidthOptions() {
+        const towerPaOn =
+            document.getElementById('showStageFrontTowerPa')?.checked ?? false;
+        const telebimOn =
+            document.getElementById('showStageFrontTowerTelebim')?.checked ?? false;
+        const { widths, def } = stageFrontTowerWidthModes(towerPaOn, telebimOn);
+        _fillSelectOptions(
+            document.getElementById('stageFrontPaTowerWidth'),
+            widths,
+            savedStageFrontPaTowerWidth
+        );
+        const wEl = document.getElementById('stageFrontPaTowerWidth');
+        if (!wEl) return;
+        let cur = parseFloat(wEl.value);
+        if (!widths.includes(cur)) {
+            if (towerPaOn && telebimOn && cur < 4.14 - 1e-6) {
+                wEl.value = '4.14';
+            } else if (towerPaOn && !telebimOn) {
+                wEl.value = '2.07';
+            } else if (telebimOn && !towerPaOn && cur > 6.21 + 1e-6) {
+                wEl.value = '6.21';
+            } else if (towerPaOn && telebimOn && cur > 8.28 + 1e-6) {
+                wEl.value = '8.28';
+            } else {
+                wEl.value = String(def);
+            }
+        }
+        const hint = document.getElementById('stageFrontTowerWidthHint');
+        if (hint) {
+            if (towerPaOn && !telebimOn) {
+                hint.textContent = 'Samo nagłośnienie: wieża 2,07 × 2,07 m.';
+            } else if (telebimOn && !towerPaOn) {
+                hint.textContent = 'Sam telebim: 2,07–6,21 m szerokości.';
+            } else if (towerPaOn && telebimOn) {
+                hint.textContent =
+                    'PA + telebim: 4,14–8,28 m; PA w pierwszych klatkach (przy scenie), telebim dalej.';
+            } else {
+                hint.textContent = 'Wieża bez PA i telebimu: 2,07–6,21 m.';
+            }
+        }
+    }
+
+    /** PA w wieży → blokada wingów na dachu; przy wieżach bez PA w wieży — wing „z przodu” dozwolony. */
+    function applyStageFrontTowerPaWingConstraints() {
+        const towersOn = document.getElementById('showStageFrontPaTowers')?.checked ?? false;
+        const towerPaOn =
+            towersOn &&
+            (document.getElementById('showStageFrontTowerPa')?.checked ?? false);
+        const sel = document.getElementById('paSpeakerWingMode');
+        const hint = document.getElementById('paSpeakerWingStageFrontHint');
+        const subOpts = document.getElementById('stageFrontPaTowerSubOpts');
+        const towerChk = document.getElementById('showStageFrontPaTowers');
+        if (subOpts && towerChk) {
+            subOpts.classList.toggle('hidden', !towerChk.checked);
+        }
+        if (!sel) return;
+        for (const opt of sel.options) {
+            const block =
+                towerPaOn ||
+                (towersOn && (opt.value === 'sides' || opt.value === 'both'));
+            opt.disabled = block;
+        }
+        if (towerPaOn && sel.value !== 'none') {
+            sel.value = 'none';
+        } else if (towersOn && (sel.value === 'sides' || sel.value === 'both')) {
+            sel.value = 'none';
+        }
+        if (hint) {
+            hint.classList.toggle('hidden', !towersOn);
+        }
+        ensureStageFrontTowerWidthOptions();
+    }
+
+    function ensureCatwalkDefaults() {
+        const lengthVals = _buildLayherModuleList(10.35).filter((v) => v >= 2.07 - 1e-6);
+        const gapVals = _buildLayherModuleList(4.14).filter(
+            (v) => v >= 1.04 - 1e-6 && v <= 4.14 + 1e-6
+        );
+        _fillSelectOptions(document.getElementById('catwalkDepth'), lengthVals, savedCatwalkDepth);
+        _fillSelectOptions(document.getElementById('catwalkGap'), gapVals, savedCatwalkGap);
+        const wEl = document.getElementById('catwalkWidth');
+        if (wEl) {
+            const w = parseFloat(savedCatwalkWidth);
+            if (Number.isFinite(w) && w > 0) {
+                const opts = [2.07, 3.11];
+                const nearest = opts.reduce((best, cur) =>
+                    Math.abs(cur - w) < Math.abs(best - w) ? cur : best
+                , opts[0]);
+                wEl.value = nearest.toFixed(2);
+            }
+        }
+        const angEl = document.getElementById('catwalkAngleDeg');
+        if (angEl) {
+            let a = parseFloat(savedCatwalkAngleDeg);
+            if (!Number.isFinite(a)) a = 0;
+            a = Math.max(0, Math.min(45, Math.round(a)));
+            angEl.value = String(a);
+        }
+        updateCatwalkIslandSizeLabel();
+        updateCatwalkAngleLimits();
+    }
+
     function updateUI() {
-        const type = document.getElementById('mainType').value;
-        const hasRoof = document.getElementById('includeRoof').checked;
-        const roofType = document.getElementById('roofType').value;
-        const hasFoh = document.getElementById('includeFoh').checked;
-        const hasFohTower = document.getElementById('fohTower').checked;
-        const catwalk = document.getElementById('catwalkType').value;
-        const risers = document.getElementById('riserCount').value;
+        const type = document.getElementById('mainType')?.value ?? 'stageWithRoof';
+        const hasRoof = document.getElementById('includeRoof')?.checked ?? false;
+        const roofType = document.getElementById('roofType')?.value ?? 'prolyte';
+        const layherRoofLock =
+            type === 'stageWithRoof' && hasRoof && roofType === 'layher';
+
+        const catLock = document.getElementById('layherRoofLockCatwalkBlock');
+        const risLock = document.getElementById('layherRoofLockRiserBlock');
+        const fohTwLock = document.getElementById('layherRoofLockFohTowerBlock');
+        const catwalkTypeEl = document.getElementById('catwalkType');
+        const catwalkDepthEl = document.getElementById('catwalkDepth');
+        const riserPresetEl = document.getElementById('riserPreset');
+        const fohTowerEl = document.getElementById('fohTower');
+        const includeFohEl = document.getElementById('includeFoh');
+        if (layherRoofLock) {
+            catLock?.classList.add('hidden');
+            risLock?.classList.add('hidden');
+            fohTwLock?.classList.add('hidden');
+            if (catwalkTypeEl) {
+                catwalkTypeEl.value = 'none';
+                catwalkTypeEl.disabled = true;
+            }
+            if (catwalkDepthEl) catwalkDepthEl.disabled = true;
+            const catwalkIslandEl = document.getElementById('showCatwalkIsland');
+            if (catwalkIslandEl) {
+                catwalkIslandEl.checked = false;
+                catwalkIslandEl.disabled = true;
+            }
+            applyRiserPreset('none');
+            syncRiserPresetSelectFromHidden();
+            if (riserPresetEl) riserPresetEl.disabled = true;
+            if (fohTowerEl) {
+                fohTowerEl.checked = false;
+                fohTowerEl.disabled = true;
+            }
+            document.getElementById('catwalkOptions')?.classList.add('hidden');
+            document.getElementById('riserOptions')?.classList.add('hidden');
+            if (includeFohEl) {
+                includeFohEl.checked = false;
+                includeFohEl.disabled = true;
+            }
+        } else {
+            catLock?.classList.remove('hidden');
+            risLock?.classList.remove('hidden');
+            fohTwLock?.classList.remove('hidden');
+            if (catwalkTypeEl) catwalkTypeEl.disabled = false;
+            if (catwalkDepthEl) catwalkDepthEl.disabled = false;
+            if (riserPresetEl) riserPresetEl.disabled = false;
+            if (fohTowerEl) fohTowerEl.disabled = false;
+            if (includeFohEl) includeFohEl.disabled = false;
+        }
+
+        const catwalk = document.getElementById('catwalkType')?.value ?? 'none';
+        const risers = document.getElementById('riserCount')?.value ?? '0';
+        const hasRisers =
+            risers !== '0' && Number.parseInt(String(risers), 10) > 0;
+        const floorTypeSel = document.getElementById('floorType');
+        const periFloorOpt = floorTypeSel?.querySelector('option[value="peri"]');
+        const riserFloorHint = document.getElementById('riserFloorTypeHint');
+        if (floorTypeSel && periFloorOpt) {
+            if (hasRisers) {
+                periFloorOpt.disabled = true;
+                if (floorTypeSel.value === 'peri') floorTypeSel.value = 'layher';
+            } else {
+                periFloorOpt.disabled = false;
+            }
+        }
+        if (riserFloorHint) riserFloorHint.classList.toggle('hidden', !hasRisers);
+        const hasFoh = document.getElementById('includeFoh')?.checked ?? false;
 
         const isStage = (type === 'stageWithRoof' || type === 'stageNoRoof');
-        document.getElementById('sectionRoof').classList.toggle('hidden', !isStage);
-        document.getElementById('sectionFoh').classList.toggle('hidden', !isStage);
-        document.getElementById('sectionExtras').classList.toggle('hidden', !isStage);
+        const isSobel = type === 'sobelFestival';
+        const isGate = type === 'gate';
+        document.getElementById('sectionStage')?.classList.toggle('hidden', !isStage);
+        document.getElementById('sectionRoof')?.classList.toggle('hidden', !isStage);
+        document.getElementById('sectionFoh')?.classList.toggle('hidden', !isStage || layherRoofLock);
+        document.getElementById('sectionExtras')?.classList.toggle('hidden', !isStage);
+        document.getElementById('sectionSobel')?.classList.toggle('hidden', !isSobel);
+        document.getElementById('sectionGate')?.classList.toggle('hidden', !isGate);
+        if (isGate) ensureGateDefaults();
+        if (isSobel) ensureSobelDefaults();
 
-        if(type === 'stageNoRoof') {
-            document.getElementById('includeRoof').checked = false;
-            document.getElementById('includeRoof').disabled = true;
-            document.getElementById('roofOptions').classList.add('hidden');
+        const incRoofEl = document.getElementById('includeRoof');
+        if (isGate || isSobel) {
+            if (incRoofEl) {
+                incRoofEl.checked = false;
+                incRoofEl.disabled = true;
+            }
+            document.getElementById('roofOptions')?.classList.add('hidden');
+        } else if (type === 'stageNoRoof') {
+            if (incRoofEl) {
+                incRoofEl.checked = false;
+                incRoofEl.disabled = true;
+            }
+            document.getElementById('roofOptions')?.classList.add('hidden');
         } else if (type === 'stageWithRoof') {
-             document.getElementById('includeRoof').disabled = false;
+            if (incRoofEl) incRoofEl.disabled = false;
         }
 
         const stageHeightSlider = document.getElementById('stageHeight');
-        stageHeightSlider.min = 1.0; 
-        let maxStageHeight = 2.5; 
-        if (type === 'stageNoRoof') maxStageHeight = 10.0;
-        else if (hasRoof) {
-            if (roofType === 'layher') maxStageHeight = 10.0;
-            else maxStageHeight = 2.5;
+        if (stageHeightSlider && isStage) {
+            stageHeightSlider.min = 1.0;
+            let maxStageHeight = 2.5;
+            if (type === 'stageNoRoof') maxStageHeight = 10.0;
+            else if (hasRoof) {
+                if (roofType === 'layher') maxStageHeight = 10.0;
+                else if (roofType === 'prolyte') {
+                    const pVariant = (document.getElementById('prolyteVariant')?.value || '').toLowerCase();
+                    maxStageHeight = (pVariant === 'standard' || pVariant === 'frame') ? 1.8 : 2.5;
+                } else if (roofType === 'alustage') maxStageHeight = 2.5;
+                else maxStageHeight = 2.5;
+            }
+            stageHeightSlider.max = maxStageHeight;
+            if (parseFloat(stageHeightSlider.value) > maxStageHeight) stageHeightSlider.value = maxStageHeight;
+            if (parseFloat(stageHeightSlider.value) < 1.0) stageHeightSlider.value = 1.0;
         }
-        stageHeightSlider.max = maxStageHeight;
-        if (parseFloat(stageHeightSlider.value) > maxStageHeight) stageHeightSlider.value = maxStageHeight;
-        if (parseFloat(stageHeightSlider.value) < 1.0) stageHeightSlider.value = 1.0;
+        const gateHeightVal = document.getElementById('gateTowerHeight_val');
+        const gateHeightSlider = document.getElementById('gateTowerHeight');
+        if (gateHeightVal && gateHeightSlider) gateHeightVal.innerText = gateHeightSlider.value + 'm';
 
         const showRoofOpts = (type === 'stageWithRoof' && hasRoof);
-        document.getElementById('roofOptions').classList.toggle('hidden', !showRoofOpts);
+        document.getElementById('roofOptions')?.classList.toggle('hidden', !showRoofOpts);
+
+        // Dach Alustage wyłączony z konfiguratora — usuń opcję (cache) i przełącz stare projekty.
+        const roofTypeElUi = document.getElementById('roofType');
+        if (roofTypeElUi) {
+            [...roofTypeElUi.querySelectorAll('option[value="alustage"]')].forEach((o) => o.remove());
+            if (roofTypeElUi.value === 'alustage') roofTypeElUi.value = 'prolyte';
+        }
+        document.getElementById('alustageOptions')?.classList.add('hidden');
+        const aluOpts = document.getElementById('alustageOptions');
+        if (aluOpts) aluOpts.style.display = 'none';
         
         if(showRoofOpts) {
-            document.getElementById('prolyteOptions').classList.toggle('hidden', roofType !== 'prolyte');
-            document.getElementById('layherOptions').classList.toggle('hidden', roofType !== 'layher');
+            const roofTypeNow = (document.getElementById('roofType')?.value || roofType).toLowerCase();
+            document.getElementById('prolyteOptions')?.classList.toggle('hidden', roofTypeNow !== 'prolyte');
+            document.getElementById('layherOptions')?.classList.toggle('hidden', roofTypeNow !== 'layher');
+            document.getElementById('alustageOptions')?.classList.add('hidden');
             
-            if (roofType === 'layher') {
+            if (roofTypeNow === 'layher') {
                 updateStageOptions('layher_roof');
-            } else if (roofType === 'prolyte') {
-                const pVariant = document.getElementById('prolyteVariant').value;
-                if (pVariant === 'frame') updateStageOptions('standard', 7);
-                else updateStageOptions('standard', 15);
+            } else if (roofTypeNow === 'prolyte') {
+                const pVariant = (document.getElementById('prolyteVariant')?.value || '').toLowerCase();
+                const clearanceEl = document.getElementById('roofClearanceOption');
+                if (clearanceEl) clearanceEl.classList.toggle('hidden', pVariant === 'standard' || pVariant === 'layher_base' || pVariant === 'frame');
+                const prolyteScrimLbl = document.getElementById('prolyteScrimLabel');
+                if (prolyteScrimLbl) {
+                    prolyteScrimLbl.textContent = pVariant === 'frame' ? 'Pokaż kotary' : 'Siatki boczne';
+                }
+                const wingEl = document.getElementById('wingOption');
+                const ballastEl = document.getElementById('ballastOption');
+                const paWingEl = document.getElementById('paSpeakerWingOption');
+                const stageFrontTowerEl = document.getElementById('stageFrontPaTowerOption');
+                if (wingEl)
+                    wingEl.classList.toggle(
+                        'hidden',
+                        pVariant === 'standard' || pVariant === 'layher_base' || pVariant === 'frame'
+                    );
+                if (pVariant === 'layher_base' || pVariant === 'frame') {
+                    const wwb = document.getElementById('wingWidthBays');
+                    if (wwb) wwb.value = '0';
+                }
+                if (ballastEl) ballastEl.classList.toggle('hidden', pVariant === 'standard' || pVariant === 'layher_base');
+                const showPaSpeakerWings =
+                    pVariant === 'standard' || pVariant === 'layher_base' || pVariant === 'frame';
+                if (paWingEl) paWingEl.classList.toggle('hidden', !showPaSpeakerWings);
+                if (stageFrontTowerEl) {
+                    stageFrontTowerEl.classList.toggle(
+                        'hidden',
+                        pVariant !== 'standard' &&
+                            pVariant !== 'frame' &&
+                            pVariant !== 'layher_base'
+                    );
+                }
+                applyStageFrontTowerPaWingConstraints();
+                if (pVariant === 'frame')
+                    updateStageOptions('standard', 15, null, null, 11.39, 9.32, true);
+                else if (pVariant === 'layher_base') updateStageOptions('prolyte_layher_base', 15, 13.46, 11.39);
+                else if (pVariant === 'standard') {
+                    updateStageOptions('standard', 15, null, null, 11.39, 9.32, true);
+                } else updateStageOptions('standard', 15);
             }
         } else {
-            updateStageOptions('standard', 15);
+            // Scena bez dachu (lub „scena bez dachu”): maks. podłoga 31,05 × 20,7 m
+            updateStageOptions('standard', 15, null, null, 31.05, 20.7, false);
         }
 
-        document.getElementById('fohOptions').classList.toggle('hidden', !hasFoh);
-        document.getElementById('towerOptions').classList.toggle('hidden', !hasFohTower);
+        const fohOptionsEl = document.getElementById('fohOptions');
+        if (fohOptionsEl) fohOptionsEl.classList.toggle('hidden', !hasFoh);
+        const towerOptionsEl = document.getElementById('towerOptions');
 
-        const fohW = parseFloat(document.getElementById('fohWidth').value);
         const towerHeightSlider = document.getElementById('towerHeight');
-        let maxTowerHeight = 10.0;
-        if (fohW >= 6.0) maxTowerHeight = 20.0;
-        else if (fohW >= 4.0) maxTowerHeight = 16.0;
-        else maxTowerHeight = 10.0;
-        towerHeightSlider.max = maxTowerHeight;
-        if (parseFloat(towerHeightSlider.value) > maxTowerHeight) towerHeightSlider.value = maxTowerHeight;
+        const towerDepthSel = document.getElementById('towerDepth');
+        const towerSpeakersPersist = document.getElementById('towerSpeakersPersist');
+        const showTowerSpeakers = document.getElementById('showTowerSpeakers');
+        if (towerSpeakersPersist && showTowerSpeakers) {
+            towerSpeakersPersist.value = showTowerSpeakers.checked ? '1' : '0';
+        }
+        if (towerHeightSlider) {
+            towerHeightSlider.min = '8';
+            towerHeightSlider.max = '14';
+            let th = parseFloat(towerHeightSlider.value);
+            if (!Number.isFinite(th) || th < 8) towerHeightSlider.value = '8';
+            if (th > 14) towerHeightSlider.value = '14';
+        }
+        if (towerHeightSlider && towerDepthSel) {
+            const th = parseFloat(towerHeightSlider.value) || 10;
+            const lockDeep = th > 12 + 1e-6;
+            const o207 = towerDepthSel.querySelector('option[value="2.07"]');
+            if (o207) {
+                o207.disabled = lockDeep;
+                if (lockDeep && towerDepthSel.value === '2.07') towerDepthSel.value = '4.14';
+            }
+            const hint = document.getElementById('towerDepthHint');
+            if (hint) hint.classList.toggle('hidden', !lockDeep);
+        }
 
-        document.getElementById('catwalkOptions').classList.toggle('hidden', catwalk === 'none');
-        document.getElementById('riserOptions').classList.toggle('hidden', risers === '0');
+        const catwalkOpts = document.getElementById('catwalkOptions');
+        if (catwalkOpts) catwalkOpts.classList.toggle('hidden', catwalk === 'none');
+        const catwalkDoubleOpts = document.getElementById('catwalkDoubleOptions');
+        if (catwalkDoubleOpts) catwalkDoubleOpts.classList.toggle('hidden', catwalk !== 'double');
+        const fohDistLbl = document.getElementById('fohDistLabelText');
+        if (fohDistLbl) {
+            fohDistLbl.textContent =
+                catwalk !== 'none' && !layherRoofLock
+                    ? 'Odległość od końca wybiegu'
+                    : 'Odległość od sceny';
+        }
+        const riserOpts = document.getElementById('riserOptions');
+        if (riserOpts) riserOpts.classList.toggle('hidden', risers === '0');
+        const riserPairSel = document.getElementById('riserSizePair');
+        if (riserPairSel) {
+            const pVariant = (document.getElementById('prolyteVariant')?.value || '').toLowerCase();
+            const forceSmallRiser =
+                type === 'stageWithRoof' &&
+                hasRoof &&
+                roofType === 'prolyte' &&
+                (pVariant === 'standard' || pVariant === 'frame');
+            const bigOpt = riserPairSel.querySelector(`option[value="${RISER_PAIR_828_621}"]`);
+            if (bigOpt) bigOpt.disabled = forceSmallRiser;
+            if (forceSmallRiser && riserPairSel.value !== RISER_PAIR_621_414) {
+                riserPairSel.value = RISER_PAIR_621_414;
+                syncRiserHiddenFromPair();
+            }
+        }
+        const disableRiserRoofEl = document.getElementById('disableRiserRoof');
+        const riserWallGridEl = document.getElementById('riserWallGrid');
+        if (disableRiserRoofEl && riserWallGridEl) {
+            const roofDisabled = disableRiserRoofEl.checked === true;
+            if (roofDisabled) {
+                riserWallGridEl.checked = false;
+            }
+            riserWallGridEl.disabled = roofDisabled;
+        }
+
+        if (towerOptionsEl) {
+            towerOptionsEl.classList.toggle(
+                'hidden',
+                !(document.getElementById('fohTower')?.checked ?? false)
+            );
+        }
 
         ['stageHeight', 'roofClearance', 'fohDist', 'towerHeight'].forEach(id => {
             const el = document.getElementById(id);
-            if(el) document.getElementById(id + '_val').innerText = el.value + 'm';
+            const valSpan = document.getElementById(id + '_val');
+            if (el && valSpan) valSpan.innerText = el.value + 'm';
         });
+        updateCatwalkIslandSizeLabel();
+        updateCatwalkAngleLimits();
+        const catwalkIslandEl = document.getElementById('showCatwalkIsland');
+        if (catwalkIslandEl) {
+            if (catwalk === 'none' || layherRoofLock) catwalkIslandEl.checked = false;
+            catwalkIslandEl.disabled = catwalk === 'none' || layherRoofLock;
+        }
+        applyStageFrontTowerPaWingConstraints();
     }
 
     function update3D() {
-        updateUI();
-        const formData = new FormData(document.getElementById('configForm'));
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const debugInfo = document.getElementById('debugInfo');
+        syncRiserHiddenFromRiserPresetSelect();
+        try {
+            updateUI();
+        } catch (e) {
+            console.error('updateUI:', e);
+            if (statusText) statusText.innerText = 'Błąd panelu (updateUI) — zobacz konsolę';
+            if (statusDot) statusDot.className = 'status-dot busy';
+        }
+        const configForm = document.getElementById('configForm');
+        if (!configForm) {
+            if (statusText) statusText.innerText = 'Brak formularza (configForm)';
+            return;
+        }
+        ensureRiserHiddenDefaults();
+        if ((document.getElementById('riserCount')?.value ?? '0') !== '0') {
+            syncRiserHiddenFromPair();
+        }
+        const formData = new FormData(configForm);
         const data = Object.fromEntries(formData.entries());
-        
-        data.includeRoof = document.getElementById('includeRoof').checked;
-        data.includeFoh = document.getElementById('includeFoh').checked;
-        data.showMausery = document.getElementById('showMausery').checked;
-        data.addBallast = document.getElementById('addBallast').checked;
-        data.fohTower = document.getElementById('fohTower').checked;
-        data.prolyteScrim = document.getElementById('prolyteScrim').checked;
-        data.layherScrim = document.getElementById('layherScrim').checked;
-        
-        document.getElementById('statusDot').className = 'status-dot busy';
-        document.getElementById('debugInfo').innerText = `Update: ${new Date().toLocaleTimeString()}`;
+
+        // Zawsze bierz wysokość bezpośrednio ze slidera (FormData potrafi mieć zdublowane / stare StageHeight).
+        const stageHeightEl = document.getElementById('stageHeight');
+        if (stageHeightEl) {
+            const h = parseFloat(stageHeightEl.value);
+            if (Number.isFinite(h)) {
+                data.StageHeight = String(h);
+                data.stageHeight = String(h);
+            }
+        }
+        const sobelHEl = document.getElementById('sobelStageHeight');
+        if (
+            (document.getElementById('mainType')?.value || '') === 'sobelFestival' &&
+            sobelHEl
+        ) {
+            const sh = parseFloat(sobelHEl.value);
+            if (Number.isFinite(sh)) {
+                data.StageHeight = String(sh);
+                data.stageHeight = String(sh);
+                if (stageHeightEl) stageHeightEl.value = String(sh);
+            }
+        }
+
+        data.includeRoof = document.getElementById('includeRoof')?.checked ?? false;
+        data.IncludeRoof = data.includeRoof;
+        const floorTypeEl = document.getElementById('floorType');
+        if (floorTypeEl) {
+            data.floorType = floorTypeEl.value;
+            data.FloorType = floorTypeEl.value;
+        }
+        const riserCountForFloor = Number.parseInt(
+            String(document.getElementById('riserCount')?.value ?? '0'),
+            10
+        );
+        if (Number.isFinite(riserCountForFloor) && riserCountForFloor > 0) {
+            data.floorType = 'layher';
+            data.FloorType = 'layher';
+        }
+        data.includeFoh = document.getElementById('includeFoh')?.checked ?? false;
+        data.addBallast = document.getElementById('addBallast')?.checked ?? false;
+        data.fohTower = document.getElementById('fohTower')?.checked ?? false;
+        data.showTowerMauzers = document.getElementById('showTowerMauzers')?.checked ?? false;
+        data.showTowerSpeakers = document.getElementById('showTowerSpeakers')?.checked ?? false;
+        data.towerWidthBays = data.showTowerSpeakers ? 1 : 0;
+        data.showTelebim = document.getElementById('showTelebim')?.checked ?? false;
+        data.ShowTelebim = data.showTelebim;
+        data.showTowerLighting =
+            document.getElementById('showTowerLighting')?.checked ?? false;
+        data.ShowTowerLighting = data.showTowerLighting;
+        data.showFohMannequins = readConfigCheckbox(
+            'showFohMannequins',
+            'ShowFohMannequins',
+            'name:ShowFohMannequins'
+        );
+        data.ShowFohMannequins = data.showFohMannequins;
+        data.showStageMannequins = readConfigCheckbox(
+            'showStageMannequins',
+            'ShowStageMannequins',
+            'name:ShowStageMannequins'
+        );
+        data.ShowStageMannequins = data.showStageMannequins;
+        data.showCatwalkIsland =
+            document.getElementById('showCatwalkIsland')?.checked ?? false;
+        data.ShowCatwalkIsland = data.showCatwalkIsland;
+        data.showStageFrontPaTowers =
+            document.getElementById('showStageFrontPaTowers')?.checked ?? false;
+        data.ShowStageFrontPaTowers = data.showStageFrontPaTowers;
+        const stageFrontTowerWEl = document.getElementById('stageFrontPaTowerWidth');
+        data.stageFrontPaTowerWidth = stageFrontTowerWEl?.value ?? '4.14';
+        data.StageFrontPaTowerWidth = data.stageFrontPaTowerWidth;
+        data.showStageFrontTowerPa =
+            document.getElementById('showStageFrontTowerPa')?.checked ?? false;
+        data.ShowStageFrontTowerPa = data.showStageFrontTowerPa;
+        data.showStageFrontTowerTelebim =
+            document.getElementById('showStageFrontTowerTelebim')?.checked ?? false;
+        data.ShowStageFrontTowerTelebim = data.showStageFrontTowerTelebim;
+        data.showStageFrontTowerBallast =
+            document.getElementById('showStageFrontTowerBallast')?.checked ?? false;
+        data.ShowStageFrontTowerBallast = data.showStageFrontTowerBallast;
+        const tvh = document.getElementById('telebimVideoUrlHidden');
+        data.telebimVideoUrl = tvh?.value || '';
+        data.TelebimVideoUrl = data.telebimVideoUrl;
+        data.prolyteScrim = document.getElementById('prolyteScrim')?.checked ?? false;
+        data.layherScrim = document.getElementById('layherScrim')?.checked ?? false;
+        data.alustageScrim = document.getElementById('alustageScrim')?.checked ?? false;
+        data.AlustageScrim = data.alustageScrim;
+        data.riserWallGrid =
+            document.getElementById('riserWallGrid')?.checked ?? false;
+        const disableRiserRoofNow =
+            document.getElementById('disableRiserRoof')?.checked ?? false;
+        if (disableRiserRoofNow) data.riserWallGrid = false;
+        data.RiserWallGrid = data.riserWallGrid;
+        data.disableRiserRoof =
+            disableRiserRoofNow;
+        data.DisableRiserRoof = data.disableRiserRoof;
+        data.riserCount =
+            document.getElementById('riserCount')?.value ?? data.riserCount ?? '0';
+        data.RiserCount = data.riserCount;
+        data.riserSide =
+            document.getElementById('riserSide')?.value ?? data.riserSide ?? 'left';
+        data.RiserSide = data.riserSide;
+
+        const layherRoofDataLock =
+            data.includeRoof &&
+            String(data.RoofType || data.roofType || '').toLowerCase() === 'layher';
+        if (layherRoofDataLock) {
+            data.CatwalkType = 'none';
+            data.catwalkType = 'none';
+            data.CatwalkAngleDeg = 0;
+            data.catwalkAngleDeg = 0;
+            data.ShowCatwalkIsland = false;
+            data.showCatwalkIsland = false;
+            data.RiserCount = 0;
+            data.riserCount = '0';
+            data.riserWallGrid = false;
+            data.RiserWallGrid = false;
+            data.FohTower = false;
+            data.fohTower = false;
+            data.includeFoh = false;
+            data.IncludeFoh = false;
+        }
+        const paWingModeEl = document.getElementById('paSpeakerWingMode');
+        if (paWingModeEl) {
+            let paWing = paWingModeEl.value;
+            if (
+                data.showStageFrontPaTowers &&
+                (data.showStageFrontTowerPa ||
+                    paWing === 'sides' ||
+                    paWing === 'both')
+            ) {
+                if (data.showStageFrontTowerPa) {
+                    paWing = 'none';
+                } else if (paWing === 'sides' || paWing === 'both') {
+                    paWing = 'none';
+                }
+            }
+            data.paSpeakerWingMode = paWing;
+            data.PaSpeakerWingMode = paWing;
+        }
+        data.prolyteRigTelebimBeam = document.getElementById('prolyteRigTelebimBeam')?.checked ?? false;
+        data.ProlyteRigTelebimBeam = data.prolyteRigTelebimBeam;
+        data.prolyteRigLightBeam1 = document.getElementById('prolyteRigLightBeam1')?.checked ?? false;
+        data.ProlyteRigLightBeam1 = data.prolyteRigLightBeam1;
+        data.prolyteRigLightBeam2 = document.getElementById('prolyteRigLightBeam2')?.checked ?? false;
+        data.ProlyteRigLightBeam2 = data.prolyteRigLightBeam2;
+        data.prolyteRigLightBeamFront = document.getElementById('prolyteRigLightBeamFront')?.checked ?? false;
+        data.ProlyteRigLightBeamFront = data.prolyteRigLightBeamFront;
+        data.gateTowerWidth = document.getElementById('gateTowerWidth')?.value ?? '4.14';
+        data.GateTowerWidth = data.gateTowerWidth;
+        data.gateTowerDepth = document.getElementById('gateTowerDepth')?.value ?? '4.14';
+        data.GateTowerDepth = data.gateTowerDepth;
+        data.gateTowerHeight = document.getElementById('gateTowerHeight')?.value ?? '10';
+        data.GateTowerHeight = data.gateTowerHeight;
+        data.gateTowerGap = document.getElementById('gateTowerGap')?.value ?? '4.14';
+        data.GateTowerGap = data.gateTowerGap;
+        data.gateConnectionType = document.getElementById('gateConnectionType')?.value ?? 'none';
+        data.GateConnectionType = data.gateConnectionType;
+        data.gateShowMauzers = document.getElementById('gateShowMauzers')?.checked ?? false;
+        data.GateShowMauzers = data.gateShowMauzers;
+        data.gateShowBanner = document.getElementById('gateShowBanner')?.checked ?? false;
+        data.GateShowBanner = data.gateShowBanner;
+        data.gateBannerUrl = document.getElementById('gateBannerUrlHidden')?.value ?? '';
+        data.GateBannerUrl = data.gateBannerUrl;
+
+        if (statusDot) statusDot.className = 'status-dot busy';
+        if (debugInfo) debugInfo.innerText = `Update: ${new Date().toLocaleTimeString()}`;
 
         try {
             updateSceneData(data);
-            document.getElementById('statusDot').className = 'status-dot ok';
-            document.getElementById('statusText').innerText = 'Gotowy';
+            if (statusDot) statusDot.className = 'status-dot ok';
+            if (statusText) statusText.innerText = 'Gotowy';
         } catch(e) {
             console.error(e);
-            document.getElementById('statusText').innerText = 'Błąd renderowania';
+            if (statusText) statusText.innerText = 'Błąd renderowania';
         }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-        updateStageOptions('standard', 15, savedStageWidth, savedStageDepth); 
-        
+    /**
+     * Moduł ES + import() często wykonuje się PO zdarzeniu DOMContentLoaded.
+     * Wtedy listener na DOMContentLoaded nigdy się nie odpala — listy szer./głęb. nie są budowane (widać np. 10.35 m).
+     */
+    function bootConfigurator3D() {
+        const type0 = document.getElementById('mainType')?.value;
+        const hasRoof0 = document.getElementById('includeRoof')?.checked;
+        const showRoofOpts0 = type0 === 'stageWithRoof' && hasRoof0;
+        let maxW0 = 31.05, maxD0 = 20.7, hard0 = false;
+        if (showRoofOpts0) {
+            const caps0 = _prolyteStandardStageCaps();
+            maxW0 = caps0.maxW; maxD0 = caps0.maxD;
+            hard0 = caps0.maxW != null && caps0.maxD != null;
+        }
+        updateStageOptions('standard', 15, savedStageWidth, savedStageDepth, maxW0, maxD0, hard0);
+
+        ensureRiserHiddenDefaults();
+        matchRiserPairSelectToHidden();
+        syncRiserPresetSelectFromHidden();
+        ensureGateDefaults();
+        ensureSobelDefaults();
+        ensureCatwalkDefaults();
+        ensureStageFrontTowerWidthOptions();
+
         try {
             initApp('vizContainer');
-            document.getElementById('statusText').innerText = 'Silnik 3D działa';
-            document.getElementById('statusDot').className = 'status-dot ok';
-            
+            const stOk = document.getElementById('statusText');
+            const sdOk = document.getElementById('statusDot');
+            if (stOk) stOk.innerText = 'Silnik 3D działa';
+            if (sdOk) sdOk.className = 'status-dot ok';
+
             const container = document.getElementById('vizContainer');
             if (container) {
                 const resizeObserver = new ResizeObserver(() => {
@@ -781,20 +2057,90 @@
                 });
                 resizeObserver.observe(container);
             }
-
-        } catch(e) {
-            console.error("Init Error", e);
-            document.getElementById('statusText').innerText = 'Błąd inicjalizacji';
+        } catch (e) {
+            console.error('Init Error', e);
+            const stErr = document.getElementById('statusText');
+            if (stErr) stErr.innerText = 'Błąd inicjalizacji';
         }
 
         const inputs = document.querySelectorAll('input, select');
         inputs.forEach(el => {
             el.addEventListener('input', debounce(update3D, 50));
+            if (el.tagName === 'SELECT') el.addEventListener('change', debounce(update3D, 50));
         });
 
-        document.getElementById('roofType').addEventListener('change', () => { updateUI(); });
-        document.getElementById('prolyteVariant').addEventListener('change', () => { updateUI(); });
+        const roofTypeEl = document.getElementById('roofType');
+        if (roofTypeEl) {
+            roofTypeEl.addEventListener('change', () => {
+                const rt = roofTypeEl.value;
+                updateUI();
+                if (rt === 'prolyte') {
+                    const pV = (document.getElementById('prolyteVariant')?.value || '').toLowerCase();
+                    const defW = 11.39, defD = 9.32;
+                    if (pV === 'frame') updateStageOptions('standard', 15, defW, defD, 11.39, 9.32, true);
+                    else if (pV === 'layher_base') updateStageOptions('prolyte_layher_base', 15, 13.46, 11.39);
+                    else if (pV === 'standard') updateStageOptions('standard', 15, defW, defD, 11.39, 9.32, true);
+                    else updateStageOptions('standard', 15, defW, defD);
+                }
+            });
+        }
+        const prolyteVariantEl = document.getElementById('prolyteVariant');
+        if (prolyteVariantEl) {
+            prolyteVariantEl.addEventListener('change', () => { updateUI(); });
+        }
+        ['alustageVariant', 'alustageEnvelopeWidth', 'alustageSuspensionMode'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', () => { updateUI(); });
+        });
+
+        const tvf = document.getElementById('telebimVideoFile');
+        const tvfRoof = document.getElementById('telebimVideoFileRoof');
+        const tvh = document.getElementById('telebimVideoUrlHidden');
+        const bindTelebimFileInput = (inputEl) => {
+            if (!inputEl || !tvh) return;
+            inputEl.addEventListener('change', async () => {
+                const f = inputEl.files?.[0];
+                if (f) {
+                    try {
+                        const raw = await readFileAsDataURL(f);
+                        tvh.value = normalizeTelebimMediaDataUrl(f, raw);
+                    } catch (e) {
+                        console.error(e);
+                    }
+                } else if (tvh) {
+                    tvh.value = '';
+                }
+                update3D();
+            });
+        };
+        bindTelebimFileInput(tvf);
+        bindTelebimFileInput(tvfRoof);
+
+        const gateBannerFile = document.getElementById('gateBannerFile');
+        const gateBannerHidden = document.getElementById('gateBannerUrlHidden');
+        if (gateBannerFile && gateBannerHidden) {
+            gateBannerFile.addEventListener('change', async () => {
+                const f = gateBannerFile.files?.[0];
+                if (!f) {
+                    gateBannerHidden.value = '';
+                    update3D();
+                    return;
+                }
+                try {
+                    gateBannerHidden.value = await readFileAsDataURL(f);
+                } catch (e) {
+                    console.error(e);
+                }
+                update3D();
+            });
+        }
 
         update3D();
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootConfigurator3D);
+    } else {
+        bootConfigurator3D();
+    }
 </script>

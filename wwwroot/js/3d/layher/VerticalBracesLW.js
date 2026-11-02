@@ -59,7 +59,7 @@ export class VerticalBracesLW extends LayherPartsBase {
 
         const rPipe = 0.02415; 
  
-        const standOffset = 0.058; 
+        const standOffset = 0.058;
 
         const pivotOffset = 0.040; 
 
@@ -81,7 +81,7 @@ export class VerticalBracesLW extends LayherPartsBase {
         group.add(tubeAssembly);
 
         group.traverse(obj => {
-            if(obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
+            if (obj.isMesh) { obj.castShadow = false; obj.receiveShadow = false; }
         });
 
         return group;
@@ -117,25 +117,6 @@ export class VerticalBracesLW extends LayherPartsBase {
         const topBlock = new THREE.Mesh(topBlockGeo, this.matCastSteel);
         topBlock.position.set(0, jawHeight/2 + 0.01, 0);
         headGroup.add(topBlock);
-
-        const wedgeShape = new THREE.Shape();
-        const wTop = 0.015, wBot = 0.008, wLen = 0.14;
-        wedgeShape.moveTo(-wTop/2, wLen/2);
-        wedgeShape.lineTo(wTop/2, wLen/2);
-        wedgeShape.lineTo(wBot/2, -wLen/2);
-        wedgeShape.lineTo(-wBot/2, -wLen/2);
-        wedgeShape.closePath();
-        const wedgeGeo = new THREE.ExtrudeGeometry(wedgeShape, { depth: 0.006, bevelEnabled: false });
-        const wedge = new THREE.Mesh(wedgeGeo, this.matWedgeShiny);
-        wedge.rotation.y = Math.PI/2; 
-        wedge.position.y = 0.02; 
-        headGroup.add(wedge);
-
-        const pinGeo = new THREE.CylinderGeometry(0.008, 0.008, jawWidth + 0.005, 12);
-        pinGeo.rotateX(Math.PI/2);
-        const pin = new THREE.Mesh(pinGeo, this.matHighSteel);
-        pin.position.set(distToPivot, 0, 0);
-        headGroup.add(pin);
 
         return headGroup;
     }
@@ -177,19 +158,5 @@ export class VerticalBracesLW extends LayherPartsBase {
         return assemblyGroup;
     }
 
-    _addDetailsToTube(group, rPipe, tubeLen, centerX) {
-        const stickerGeo = new THREE.CylinderGeometry(rPipe + 0.0005, rPipe + 0.0005, 0.08, 16, 1, true);
-        stickerGeo.rotateZ(Math.PI/2);
-        const sticker = new THREE.Mesh(stickerGeo, this.matPlasticRed);
-        sticker.position.set(centerX, 0, 0);
-        group.add(sticker);
-
-        const rivetCount = Math.floor(tubeLen / 0.4);
-        const startX = centerX - tubeLen/2;
-        for(let i=1; i<rivetCount; i++) {
-            const riv = new THREE.Mesh(this.geoRivet, this.matHighSteel);
-            riv.position.set(startX + i*0.4, rPipe, 0);
-            group.add(riv);
-        }
-    }
+    _addDetailsToTube() { /* bez naklejek i nitów */ }
 }
