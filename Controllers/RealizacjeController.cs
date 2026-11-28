@@ -11,17 +11,14 @@ public class RealizacjeController : Controller
     private readonly ApplicationDbContext _context;
     private readonly IWebHostEnvironment _hostEnvironment;
 
-    private readonly List<string> _adminEmails = new List<string> 
-    { 
-        "admin1@example.com", 
-        "admin2@example.com", 
-        "admin3@example.com" 
-    };
+    private readonly List<string> _adminEmails;
 
-    public RealizacjeController(ApplicationDbContext context, IWebHostEnvironment hostEnvironment)
+    public RealizacjeController(ApplicationDbContext context, IWebHostEnvironment hostEnvironment, IConfiguration configuration)
     {
         _context = context;
         _hostEnvironment = hostEnvironment;
+        // Adresy administratorów galerii pochodzą z konfiguracji (sekcja "AdminEmails"), a nie z kodu.
+        _adminEmails = configuration.GetSection("AdminEmails").Get<List<string>>() ?? new List<string>();
     }
 
     private bool CzyToAdmin() => User.Identity != null && User.Identity.IsAuthenticated && User.Identity.Name != null && _adminEmails.Contains(User.Identity.Name);

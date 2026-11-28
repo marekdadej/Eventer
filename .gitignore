@@ -482,3 +482,10 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Lokalne bazy SQLite i konfiguracja lokalna (nie commitować)
+*.db
+*.db-shm
+*.db-wal
+appsettings.Development.json
+# Sekrety: wpisz je w User Secrets lub zmienne środowiskowe (MailSettings__Password)
